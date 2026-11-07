@@ -5,7 +5,7 @@
 #   DEALER_EMAIL=someone@x.com bash tool/apply_pending_migrations.sh   (also makes that account a dealer)
 set -euo pipefail
 REF=jrrmjtbauimrrxwjvmzh
-PENDING=(20261107000000_dealer_leads)
+PENDING=()
 # Already live on prod but never recorded (none left after 2026-11-07):
 RECORD_ONLY=()
 
@@ -31,7 +31,7 @@ echo "backup -> $BK ($(wc -c <"$BK") bytes)"
 
 record() { q "insert into supabase_migrations.schema_migrations(version, name) values ('${1%%_*}', '${1#*_}') on conflict (version) do nothing" "" >/dev/null; }
 for m in "${RECORD_ONLY[@]+"${RECORD_ONLY[@]}"}"; do record "$m"; echo "recorded $m"; done
-for m in "${PENDING[@]}"; do
+for m in "${PENDING[@]+"${PENDING[@]}"}"; do
   q "begin;
 $(cat "supabase/migrations/$m.sql")
 commit;" "" >/dev/null
