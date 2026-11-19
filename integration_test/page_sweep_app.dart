@@ -147,7 +147,8 @@ Future<void> main() async {
   await container.read(authRiverpodProvider.notifier).loginWithApi(_email, _password);
   await Future.delayed(const Duration(seconds: 3));
   final auth = container.read(authRiverpodProvider);
-  debugPrint('SWEEP AUTH loggedIn=${auth.isLoggedIn} admin=${auth.isAdmin}');
+  // Print who is actually signed in: a failed login keeps any session already on the device.
+  debugPrint('SWEEP AUTH loggedIn=${auth.isLoggedIn} admin=${auth.isAdmin} as=${auth.userEmail} error=${auth.error}');
   if (!auth.isLoggedIn) {
     debugPrint('SWEEP DONE (sign-in failed)');
     return;
