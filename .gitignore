@@ -63,3 +63,9 @@ key.properties
 .env*
 .gstack/
 android/.kotlin/
+
+# fastlane run output
+ios/fastlane/report.xml
+ios/fastlane/README.md
+ios/fastlane/test_output/
+*.p8
