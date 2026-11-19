@@ -21,11 +21,10 @@ import 'package:grazia_stones/shared/widgets/google_brand_logo.dart';
 /// Google works everywhere: the native SDK when the client IDs are in .env, else Supabase's browser flow.
 bool googleSignInAvailable() => true;
 
-/// Sign in with Apple on iPhone (App Store guideline 4.8 requires it next to Google there). Off until the app is
-/// signed by a paid Apple Developer Program team: the current team is a personal one, which cannot carry the
-/// capability (Xcode, 2026-10-30). To turn on: entitlement com.apple.developer.applesignin on Runner, Apple
-/// provider in Supabase with client id com.graziastones.graziaStones, then set this to true.
-const _appleSignInReady = false;
+/// Sign in with Apple on iPhone (App Store guideline 4.8 requires it next to Google there). Runner has the
+/// com.apple.developer.applesignin entitlement and Supabase's Apple provider takes client id
+/// com.graziastones.graziaStones (native ID-token flow, no web secret needed).
+const _appleSignInReady = true;
 bool appleSignInAvailable({
   TargetPlatform? platform,
   bool web = kIsWeb,

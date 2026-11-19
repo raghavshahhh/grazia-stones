@@ -7,7 +7,8 @@ void main() {
     expect(googleSignInAvailable(), isTrue);
     expect(appleSignInAvailable(platform: TargetPlatform.iOS, web: false, ready: true), isTrue);
     expect(appleSignInAvailable(platform: TargetPlatform.android, web: false, ready: true), isFalse);
-    expect(appleSignInAvailable(platform: TargetPlatform.iOS, web: false), isFalse); // not ready yet
+    expect(appleSignInAvailable(platform: TargetPlatform.iOS, web: false), isTrue); // live on iPhone (4.8)
+    expect(appleSignInAvailable(platform: TargetPlatform.iOS, web: false, ready: false), isFalse);
     expect(appleSignInAvailable(platform: TargetPlatform.iOS, web: true), isFalse);
   });
 }
