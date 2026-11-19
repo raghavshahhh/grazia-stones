@@ -576,6 +576,26 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
             _buildSectionTitle('PAYMENT SELECTION', palette),
             const SizedBox(height: 10),
             _buildPaymentMethod(palette, 'cod', 'Pay on Site (after verification)', Icons.payments_outlined),
+            const SizedBox(height: 10),
+            // Cancellation / return terms shown before the order is placed (they live in Terms, section 5).
+            GestureDetector(
+              onTap: () => context.push('/terms'),
+              child: Text.rich(
+                TextSpan(
+                  style: GoogleFonts.inter(fontSize: 12, color: palette.textSecondary, height: 1.45),
+                  children: [
+                    const TextSpan(
+                      text: 'No payment is taken in the app. Stocked materials can be cancelled before dispatch; '
+                          'custom cut-to-size work cannot be cancelled or returned once cutting starts. ',
+                    ),
+                    TextSpan(
+                      text: 'Cancellation & return policy',
+                      style: TextStyle(color: palette.primary, fontWeight: FontWeight.w600, decoration: TextDecoration.underline),
+                    ),
+                  ],
+                ),
+              ),
+            ),
 
             const SizedBox(height: 24),
 
