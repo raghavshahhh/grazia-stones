@@ -36,9 +36,11 @@ class AIEndpointClient {
     Map<String, dynamic> body, {
     ProgressCallback? onSendProgress,
     ProgressCallback? onReceiveProgress,
+    bool sendsUserData = true,
   }) async {
     // Nothing leaves the phone for an AI provider without the user's OK (guideline 5.1.2(i)).
-    await AiConsent.require();
+    // Bookkeeping calls (quota, purchase check) send no photo or message, so they skip the dialog.
+    if (sendsUserData) await AiConsent.require();
     final accessToken =
         SupabaseService.instance.clientOrNull?.auth.currentSession?.accessToken;
     final response = await dio.post(

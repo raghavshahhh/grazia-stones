@@ -317,7 +317,7 @@ class BillingService extends ChangeNotifier {
   }
 
   static Future<void> _postVerify(Map<String, dynamic> body) async {
-    await AIEndpointClient.post('/api/verify-purchase', body);
+    await AIEndpointClient.post('/api/verify-purchase', body, sendsUserData: false);
   }
 }
 

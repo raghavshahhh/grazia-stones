@@ -101,7 +101,7 @@ final aiUsageProvider = FutureProvider<AiUsage?>((ref) async {
   tick.addListener(refresh);
   ref.onDispose(() => tick.removeListener(refresh));
   if (userId == null) return null;
-  final data = await AIEndpointClient.post('/api/ai-quota', const {});
+  final data = await AIEndpointClient.post('/api/ai-quota', const {}, sendsUserData: false);
   // Old server builds answer without `plan`; show nothing rather than a made-up plan.
   if (data['plan'] is! String) return null;
   return AiUsage.fromJson(data);

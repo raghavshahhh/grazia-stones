@@ -44,6 +44,12 @@ void main() {
     expect(adapter.calls, 0);
   });
 
+  test('quota check sends no user data: no dialog, request goes out', () async {
+    AiConsent.debugGranted = false;
+    expect(await AIEndpointClient.post('/api/ai-quota', const {}, sendsUserData: false), {'ok': true});
+    expect(adapter.calls, 1);
+  });
+
   test('granted consent: the request goes out', () async {
     AiConsent.debugGranted = true;
     expect(await AIEndpointClient.post('/api/aarna', {'message': 'hi'}), {'ok': true});
