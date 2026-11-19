@@ -52,7 +52,7 @@ Grazia Stones · Kalpi Road, Fazalganj, Kanpur, Uttar Pradesh, India · contactg
 - Demo account: `ragsproai+grazia-review@gmail.com`
   Password is in the Mac Keychain only. Copy it with:
   `security find-generic-password -s grazia-appreview -a ragsproai+grazia-review@gmail.com -w | pbcopy`
-- Contact: Raghav Shah · raghav@ragspro.com · phone: **(Raghav to add)**
+- Contact: Raghav Shah · raghav@ragspro.com · phone: +91 88260 73013
 
 **Review notes (paste as is):**
 ```

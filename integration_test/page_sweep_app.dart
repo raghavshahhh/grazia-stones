@@ -11,6 +11,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:grazia_stones/app.dart';
 import 'package:grazia_stones/config/router.dart';
 import 'package:grazia_stones/core/di.dart';
+import 'package:grazia_stones/core/services/ai_consent.dart';
+import 'package:grazia_stones/core/services/storage_service.dart';
 import 'package:grazia_stones/core/services/supabase_service.dart';
 import 'package:grazia_stones/core/widgets/error_boundary.dart';
 import 'package:grazia_stones/main.dart' as app;
@@ -25,6 +27,8 @@ const _only = String.fromEnvironment('ROUTES');
 const _scrollEnd = bool.fromEnvironment('SCROLL_END');
 // Optional: sweep in the dark gold palette (--dart-define=DARK=true); the light palette is restored at the end.
 const _dark = bool.fromEnvironment('DARK');
+// Optional: store screenshots, so close the first-run tour and keep it closed (--dart-define=SHOTS=true).
+const _shots = bool.fromEnvironment('SHOTS');
 
 const _routes = [
   '/home',
@@ -184,6 +188,12 @@ Future<void> main() async {
   debugPrint('SWEEP SKIPPED ${jsonEncode(skipped)}');
 
   final router = container.read(appRouterProvider);
+  if (_shots) {
+    await StorageService.instance.setHasSeenAppTour(true);
+    // The tour is a pageless dialog on the root navigator; router.go() leaves it on top.
+    AiConsent.navigatorKey.currentState?.popUntil((r) => r.settings is Page);
+    await Future.delayed(const Duration(seconds: 1));
+  }
   if (_dark) container.read(themePaletteProvider.notifier).setPalette(GLuxuryPalettes.goldDark);
   final results = <Map<String, dynamic>>[];
   var i = 0;

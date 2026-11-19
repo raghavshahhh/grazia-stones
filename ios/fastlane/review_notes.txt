@@ -1,0 +1,15 @@
+Thank you for reviewing Grazia Stones, the official app of Grazia Stones (natural stone and wall cladding, Kanpur, India).
+
+DEMO ACCOUNT
+Use the demo account above (Profile > Sign in > Email). You can also browse the catalogue without signing in. Sign in with Apple is available on the login screen.
+
+WHERE TO LOOK
+- Live AR (centre button "Live AR" in the tab bar): point the camera at a wall, then tap a design to place it. Needs a real iPhone; LiDAR is used when present, other iPhones use plane detection.
+- AI Room Studio (tab "AI Studio"): take or pick any room photo, choose a design, then tap "Generate Realistic Result". Before the first render the app asks permission to send the photo to Google (Gemini) and NVIDIA (wall detection). A render takes about 20 seconds.
+- Aarna (AI assistant): tap the Aarna bar on Home and ask, for example, "marble for a living room wall".
+- Account deletion: Profile > Delete Account, or Settings > Delete Account. It deletes the account on our server immediately.
+
+PAYMENTS
+The app sells physical stone products. No payment is taken in the app: orders are confirmed and paid on site after verification. AI Room Studio is free on iPhone in this version; there are no digital purchases.
+
+The app is built and published by RAGSPRO (developer account: Bhupender Pratap) for Grazia Stones under the client's authorization.
