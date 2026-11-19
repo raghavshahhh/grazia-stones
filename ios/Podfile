@@ -53,9 +53,8 @@ post_install do |installer|
         'PERMISSION_CAMERA=1',
         'PERMISSION_PHOTOS=1',
         'PERMISSION_PHOTOS_ADD_ONLY=1',
-        'PERMISSION_LOCATION=1',
-        'PERMISSION_LOCATION_WHENINUSE=1',
-        'PERMISSION_NOTIFICATIONS=1',
+        # No location or notification code: the app never asks for them, so they stay compiled out and
+        # Info.plist carries no location strings (App Review: only request what is used).
       ]
     end
   end

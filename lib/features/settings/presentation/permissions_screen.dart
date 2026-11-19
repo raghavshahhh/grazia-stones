@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show defaultTargetPlatform, TargetPlatform;
 import 'package:flutter/material.dart';
 import 'package:permission_handler/permission_handler.dart';
 import '../../../core/services/permission_service.dart';
@@ -105,38 +106,23 @@ class _PermissionsScreenState extends State<PermissionsScreen> {
             ],
           ),
 
-          const Divider(height: 1),
-
-          // Storage Permission
-          _buildPermissionSection(
-            context: context,
-            permission: AppPermission.storage,
-            label: 'Storage',
-            description: 'For saving files and caching data',
-            icon: Icons.folder_rounded,
-            features: [
-              'Save catalogs and PDFs',
-              'Store visualizations',
-              'Offline image caching',
-            ],
-          ),
-
-
-          const Divider(height: 1),
-
-          // Notifications Permission
-          _buildPermissionSection(
-            context: context,
-            permission: AppPermission.notifications,
-            label: 'Notifications',
-            description: 'For keeping you updated',
-            icon: Icons.notifications_rounded,
-            features: [
-              'Order status updates',
-              'AI visualization completion',
-              'Quote responses',
-            ],
-          ),
+          // Storage is an Android permission; iOS has no such prompt. Notifications were listed here but the app
+          // sends none, so asking for them was misleading (guideline 2.3 / 5.1.1).
+          if (defaultTargetPlatform == TargetPlatform.android) ...[
+            const Divider(height: 1),
+            _buildPermissionSection(
+              context: context,
+              permission: AppPermission.storage,
+              label: 'Storage',
+              description: 'For saving files and caching data',
+              icon: Icons.folder_rounded,
+              features: [
+                'Save catalogs and PDFs',
+                'Store visualizations',
+                'Offline image caching',
+              ],
+            ),
+          ],
 
           const SizedBox(height: 24),
 

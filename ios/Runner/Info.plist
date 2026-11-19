@@ -22,10 +22,39 @@
 	<string>$(FLUTTER_BUILD_NAME)</string>
 	<key>CFBundleSignature</key>
 	<string>????</string>
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleTypeRole</key>
+			<string>Editor</string>
+			<key>CFBundleURLName</key>
+			<string>com.graziastones.auth</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>graziastones</string>
+			</array>
+		</dict>
+	</array>
 	<key>CFBundleVersion</key>
 	<string>$(FLUTTER_BUILD_NUMBER)</string>
+	<key>ITSAppUsesNonExemptEncryption</key>
+	<false/>
+	<key>LSApplicationQueriesSchemes</key>
+	<array>
+		<string>tel</string>
+		<string>mailto</string>
+		<string>whatsapp</string>
+		<string>https</string>
+		<string>http</string>
+	</array>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
+	<key>NSCameraUsageDescription</key>
+	<string>Grazia Stones uses the camera for Live AR, to show stone designs on your real walls and measure them, and to take room photos for AI Room Studio.</string>
+	<key>NSPhotoLibraryAddUsageDescription</key>
+	<string>Grazia Stones saves the stone previews you create to your Photos when you tap Save.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>Grazia Stones opens your photo library so you can pick a room photo or design picture for AI Room Studio.</string>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>
@@ -65,37 +94,6 @@
 		<string>UIInterfaceOrientationPortraitUpsideDown</string>
 		<string>UIInterfaceOrientationLandscapeLeft</string>
 		<string>UIInterfaceOrientationLandscapeRight</string>
-	</array>
-	<key>CFBundleURLTypes</key>
-	<array>
-		<dict>
-			<key>CFBundleTypeRole</key>
-			<string>Editor</string>
-			<key>CFBundleURLName</key>
-			<string>com.graziastones.auth</string>
-			<key>CFBundleURLSchemes</key>
-			<array>
-				<string>graziastones</string>
-			</array>
-		</dict>
-	</array>
-	<key>NSCameraUsageDescription</key>
-	<string>Grazia Stones needs camera access to visualize stones in your space using augmented reality.</string>
-	<key>NSPhotoLibraryUsageDescription</key>
-	<string>Grazia Stones needs photo library access to let you select room photos for AI visualization.</string>
-	<key>NSPhotoLibraryAddUsageDescription</key>
-	<string>Grazia Stones needs permission to save visualized architectural designs to your photo library.</string>
-	<key>NSLocationWhenInUseUsageDescription</key>
-	<string>Grazia Stones needs your location to find nearby dealers and show distance.</string>
-	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
-	<string>Grazia Stones needs your location to find nearby dealers.</string>
-	<key>LSApplicationQueriesSchemes</key>
-	<array>
-		<string>tel</string>
-		<string>mailto</string>
-		<string>whatsapp</string>
-		<string>https</string>
-		<string>http</string>
 	</array>
 </dict>
 </plist>
