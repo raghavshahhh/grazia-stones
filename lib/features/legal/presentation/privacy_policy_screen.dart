@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show defaultTargetPlatform, TargetPlatform;
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:go_router/go_router.dart';
@@ -112,7 +113,9 @@ class PrivacyPolicyScreen extends ConsumerWidget {
             _buildSection(
               palette,
               '4. PAYMENT SECURITY & ENCRYPTION',
-              '• Material orders and payments are arranged directly with Grazia Stones. Optional AI Studio plans are billed by Google Play or the App Store; the app never sees your card or bank details.\n'
+              '• Material orders and payments are arranged directly with Grazia Stones. '
+              '${defaultTargetPlatform == TargetPlatform.iOS ? 'AI Studio is free on iPhone' : 'Optional AI Studio plans are billed by Google Play'}; '
+              'the app never sees your card or bank details.\n'
               '• Grazia Stones does not collect or store credit/debit card numbers, CVVs, or NetBanking credentials through this app.\n'
               '• All communication between your device and our database is protected using 256-bit TLS/SSL encryption.',
             ),

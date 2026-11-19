@@ -1,3 +1,5 @@
+import 'package:flutter/foundation.dart' show defaultTargetPlatform, TargetPlatform;
+import '../core/services/billing_service.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -436,6 +438,9 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: '/pro',
         parentNavigatorKey: _rootNavigatorKey,
+        // iOS free launch: no plans for sale, so a deep link to the paywall goes Home (guideline 3.1.1).
+        redirect: (context, state) =>
+            defaultTargetPlatform == TargetPlatform.iOS && !BillingService.sellsPlans ? '/home' : null,
         pageBuilder: (context, state) => _slideUpPage(
           GraziaProScreen(
             initialPlan: state.uri.queryParameters['plan'] ?? 'pro',

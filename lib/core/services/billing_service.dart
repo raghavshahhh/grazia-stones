@@ -49,6 +49,13 @@ class BillingService extends ChangeNotifier {
   static bool get supported =>
       !kIsWeb && (defaultTargetPlatform == TargetPlatform.android || defaultTargetPlatform == TargetPlatform.iOS);
   static bool get _isAndroid => defaultTargetPlatform == TargetPlatform.android;
+
+  /// iOS ships free-only first: no subscription products exist in App Store Connect yet, and a paywall that
+  /// cannot sell would be rejected (guideline 3.1.1). Set true once the Plus/Pro IAPs are approved.
+  static const bool iosPlansLive = false;
+
+  /// Whether this build shows upgrade buttons and the paywall at all.
+  static bool get sellsPlans => supported && (_isAndroid || iosPlansLive);
   static String get storeName => _isAndroid ? 'Google Play' : 'App Store';
 
   /// null until checked.

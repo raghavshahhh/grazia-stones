@@ -11,6 +11,11 @@ import 'package:grazia_stones/core/services/billing_service.dart';
 
 /// Opens the AI Studio plans paywall. [reason] is shown on top (e.g. the 402 limit message).
 void openPaywall(BuildContext context, {String? plan, String? reason}) {
+  if (!BillingService.sellsPlans) {
+    // No plans for sale here (iOS free launch): just say why, never open a paywall that cannot sell.
+    if (reason != null) ScaffoldMessenger.maybeOf(context)?.showSnackBar(SnackBar(content: Text(reason)));
+    return;
+  }
   context.push(Uri(path: '/pro', queryParameters: {
     'plan': ?plan,
     'reason': ?reason,

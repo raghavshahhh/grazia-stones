@@ -23,17 +23,19 @@ class AiUsageChip extends ConsumerWidget {
     final palette = ref.watch(themePaletteProvider);
     final warn = usage.exhausted;
     return Semantics(
-      button: true,
-      label: '${usage.chipLabel()}. See plans',
+      button: BillingService.sellsPlans,
+      label: BillingService.sellsPlans ? '${usage.chipLabel()}. See plans' : usage.chipLabel(),
       child: Material(
         color: (warn ? palette.error : palette.primary).withValues(alpha: 0.1),
         shape: StadiumBorder(side: BorderSide(color: (warn ? palette.error : palette.primary).withValues(alpha: 0.35))),
         child: InkWell(
           customBorder: const StadiumBorder(),
-          onTap: () {
-            HapticFeedback.selectionClick();
-            openPaywall(context, plan: usage.plan == 'plus' ? 'pro' : null);
-          },
+          onTap: BillingService.sellsPlans
+              ? () {
+                  HapticFeedback.selectionClick();
+                  openPaywall(context, plan: usage.plan == 'plus' ? 'pro' : null);
+                }
+              : null,
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
             child: Row(
@@ -48,7 +50,7 @@ class AiUsageChip extends ConsumerWidget {
                     style: GoogleFonts.inter(fontSize: 12, fontWeight: FontWeight.w600, color: palette.textPrimary),
                   ),
                 ),
-                if (usage.plan != 'pro') ...[
+                if (usage.plan != 'pro' && BillingService.sellsPlans) ...[
                   const SizedBox(width: 6),
                   Icon(Icons.chevron_right_rounded, size: 16, color: palette.textSecondary),
                 ],
@@ -121,7 +123,7 @@ class PlanUsageCard extends ConsumerWidget {
           const SizedBox(height: 12),
           Row(
             children: [
-              if (usage.plan != 'pro')
+              if (usage.plan != 'pro' && BillingService.sellsPlans)
                 Expanded(
                   child: FilledButton(
                     onPressed: () => openPaywall(context, plan: usage.plan == 'plus' ? 'pro' : null),
@@ -134,7 +136,7 @@ class PlanUsageCard extends ConsumerWidget {
                     child: Text(usage.plan == 'plus' ? 'Upgrade to Pro' : 'Upgrade'),
                   ),
                 ),
-              if (usage.plan != 'pro' && usage.isStoreSubscription) const SizedBox(width: 10),
+              if (usage.plan != 'pro' && BillingService.sellsPlans && usage.isStoreSubscription) const SizedBox(width: 10),
               if (usage.isStoreSubscription)
                 Expanded(
                   child: OutlinedButton(

@@ -11,6 +11,7 @@ import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:grazia_stones/core/services/ai_consent.dart';
+import 'package:grazia_stones/core/services/billing_service.dart';
 import 'package:grazia_stones/core/services/ai_endpoint_client.dart';
 import 'package:grazia_stones/core/providers/ai_usage_provider.dart';
 import 'package:grazia_stones/features/ai_viz/services/ai_studio_render.dart';
@@ -683,8 +684,8 @@ class _SimpleAIStudioScreenState extends ConsumerState<SimpleAIStudioScreen> {
       final serverMessage = body is Map && body['error'] is String ? body['error'] as String : null;
       if (body is Map && body['code'] == 'login_required') _needsLogin = true;
       if (code == 402) {
-        limitReason = limitReachedMessage(body);
-        offerUpgrade = limitReachedUsage(body)?.plan != 'pro';
+        limitReason = limitReachedMessage(body, canUpgrade: BillingService.sellsPlans);
+        offerUpgrade = BillingService.sellsPlans && limitReachedUsage(body)?.plan != 'pro';
       }
       blockedMessage = switch (code) {
         402 => limitReason,

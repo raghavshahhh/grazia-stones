@@ -108,7 +108,7 @@ final aiUsageProvider = FutureProvider<AiUsage?>((ref) async {
 });
 
 /// User-facing reason for a 402 `{code: 'daily_limit'|'monthly_limit', usage: {...}}` from generate-visualization.
-String limitReachedMessage(Object? body) {
+String limitReachedMessage(Object? body, {bool canUpgrade = true}) {
   final usage = limitReachedUsage(body);
   final plan = usage?.planLabel;
   if (body is Map && body['code'] == 'monthly_limit') {
@@ -117,7 +117,8 @@ String limitReachedMessage(Object? body) {
         : 'You have used all your AI renders for this month.';
   }
   return usage != null
-      ? "You have used today's ${usage.dailyLimit} AI renders on $plan. More tomorrow, or upgrade for a higher limit."
+      ? "You have used today's ${usage.dailyLimit} AI renders on $plan. "
+          "${canUpgrade ? 'More tomorrow, or upgrade for a higher limit.' : 'More tomorrow.'}"
       : "You have reached today's AI render limit. Please try again tomorrow.";
 }
 
