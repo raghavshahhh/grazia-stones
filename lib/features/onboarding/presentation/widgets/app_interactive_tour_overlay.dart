@@ -142,8 +142,28 @@ class _AppInteractiveTourOverlayState extends State<AppInteractiveTourOverlay>
     context.push('/aarna-ai');
   }
 
-  /// Calculates the spotlight punch-out rect for the active step.
+  /// Spotlight for the active step. On the first frames after a route change a target's ancestor can still
+  /// be waiting for layout and localToGlobal throws; spotlight the nav centre and measure again next frame.
   _SpotlightTarget _getTarget(Size screenSize, double bottomPadding) {
+    try {
+      return _measureTarget(screenSize, bottomPadding);
+    } catch (_) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) setState(() {});
+      });
+      final center = Offset(screenSize.width / 2, screenSize.height - GraziaBottomNav.bottomGap(bottomPadding) - 32);
+      return _SpotlightTarget(
+        rect: Rect.fromCircle(center: center, radius: 28),
+        isCircle: true,
+        borderRadius: 28,
+        pointerDirection: _PointerDirection.down,
+        tooltipPosition: _TooltipPlacement.aboveTarget,
+        targetCenter: center,
+      );
+    }
+  }
+
+  _SpotlightTarget _measureTarget(Size screenSize, double bottomPadding) {
     final navY = screenSize.height - GraziaBottomNav.bottomGap(bottomPadding) - 32;
     final topPadding = MediaQuery.of(context).padding.top;
 
