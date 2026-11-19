@@ -2,6 +2,7 @@ import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 import 'package:grazia_stones/core/models/stone.dart';
 import 'package:grazia_stones/core/models/collection.dart';
+import 'package:grazia_stones/core/services/ai_consent.dart';
 import 'package:grazia_stones/core/services/ai_endpoint_client.dart';
 
 class AarnaChatMessage {
@@ -96,6 +97,8 @@ class AarnaAIService {
       );
     } on AarnaUnavailable {
       rethrow;
+    } on AiConsentDeclined {
+      throw const AarnaUnavailable(AiConsentDeclined.message);
     } on DioException catch (e) {
       final code = e.response?.statusCode;
       final body = e.response?.data;

@@ -8,6 +8,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:grazia_stones/shared/theme/theme_provider.dart';
 import 'package:grazia_stones/features/settings/providers/settings_provider.dart';
 import 'package:grazia_stones/core/services/cache_service.dart';
+import 'package:grazia_stones/core/services/ai_consent.dart';
+import 'package:grazia_stones/core/di.dart';
+import 'package:grazia_stones/features/profile/presentation/delete_account_dialog.dart';
 
 class SettingsScreen extends ConsumerStatefulWidget {
   const SettingsScreen({super.key});
@@ -231,6 +234,13 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
             'Camera, Photos & Storage',
             () => context.push('/settings/permissions'),
           ),
+          _buildTile(
+            palette,
+            Icons.auto_awesome_outlined,
+            'AI Data Sharing',
+            AiConsent.granted ? 'Allowed' : 'Off',
+            _toggleAiConsent,
+          ),
           
           const SizedBox(height: 24),
           
@@ -246,6 +256,14 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           }),
           _buildTile(palette, Icons.help_outline_rounded, 'Help & Support', '', () {
             context.push('/help');
+          }),
+          _buildTile(palette, Icons.delete_outline_rounded, 'Delete Account', '', () {
+            // Signed in: delete right here. Signed out: the page explains the other ways.
+            if (ref.read(authRiverpodProvider).isLoggedIn) {
+              confirmDeleteAccount(context, ref);
+            } else {
+              context.push('/delete-account');
+            }
           }),
           
           const SizedBox(height: 24),
@@ -327,6 +345,29 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
         ],
       ),
     );
+  }
+
+  /// Grant or withdraw consent for sending photos and messages to the AI providers (guideline 5.1.2(i)).
+  Future<void> _toggleAiConsent() async {
+    HapticFeedback.lightImpact();
+    if (!AiConsent.granted) {
+      await AiConsent.ensure();
+    } else {
+      final off = await showDialog<bool>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          title: const Text('Turn off AI data sharing?'),
+          content: const Text(
+              'AI Room Studio, Aarna and wall detection will ask again before sending any photo or message.'),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Keep on')),
+            TextButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Turn off')),
+          ],
+        ),
+      );
+      if (off == true) await AiConsent.revoke();
+    }
+    if (mounted) setState(() {});
   }
 
   Widget _buildSectionHeader(String title, LuxuryPalette palette) {

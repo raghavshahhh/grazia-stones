@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:grazia_stones/features/profile/presentation/delete_account_dialog.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -584,7 +585,7 @@ class ProfileScreen extends ConsumerWidget {
                     title: 'Delete Account',
                     subtitle: 'Permanently remove your account and all saved data',
                     isDestructive: true,
-                    onTap: () => _confirmDeleteAccount(context, ref),
+                    onTap: () => confirmDeleteAccount(context, ref),
                   ),
 
                   const SizedBox(height: 24),
@@ -634,43 +635,6 @@ class ProfileScreen extends ConsumerWidget {
     );
   }
 
-  void _confirmDeleteAccount(BuildContext context, WidgetRef ref) {
-    showDialog(
-      context: context,
-      builder: (ctx) {
-        return AlertDialog(
-          title: Text('Delete Account', style: GoogleFonts.inter(fontWeight: FontWeight.w700)),
-          content: Text(
-            'This permanently deletes your account and all associated data — orders, wishlist, saved designs, addresses. This cannot be undone.',
-            style: GoogleFonts.inter(fontSize: 13),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(ctx),
-              child: Text('Cancel', style: GoogleFonts.inter(color: Colors.grey)),
-            ),
-            ElevatedButton(
-              style: ElevatedButton.styleFrom(backgroundColor: Colors.red.shade600, foregroundColor: Colors.white, elevation: 0),
-              onPressed: () async {
-                Navigator.pop(ctx);
-                try {
-                  await ref.read(authRiverpodProvider.notifier).deleteAccount();
-                  if (context.mounted) context.go('/login');
-                } catch (e) {
-                  if (context.mounted) {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(content: Text('Could not delete account: $e')),
-                    );
-                  }
-                }
-              },
-              child: const Text('Delete Account'),
-            ),
-          ],
-        );
-      },
-    );
-  }
 }
 
 class _StatTile extends StatelessWidget {

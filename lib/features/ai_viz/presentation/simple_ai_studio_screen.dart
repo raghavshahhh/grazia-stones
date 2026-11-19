@@ -10,6 +10,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:grazia_stones/core/services/ai_consent.dart';
 import 'package:grazia_stones/core/services/ai_endpoint_client.dart';
 import 'package:grazia_stones/core/providers/ai_usage_provider.dart';
 import 'package:grazia_stones/features/ai_viz/services/ai_studio_render.dart';
@@ -600,6 +601,11 @@ class _SimpleAIStudioScreenState extends ConsumerState<SimpleAIStudioScreen> {
       });
       return;
     }
+    // Ask before the progress animation starts; the photos go to Google Gemini (guideline 5.1.2(i)).
+    if (!await AiConsent.ensure()) {
+      if (mounted) setState(() => _error = AiConsentDeclined.message);
+      return;
+    }
     HapticFeedback.heavyImpact();
     final watch = Stopwatch()..start();
     setState(() {
@@ -840,7 +846,7 @@ class _SimpleAIStudioScreenState extends ConsumerState<SimpleAIStudioScreen> {
           IconButton(
             onPressed: _showApiInfo,
             icon: Icon(Icons.info_outline_rounded, color: accentGold, size: 22),
-            tooltip: 'AI & Architecture',
+            tooltip: 'How AI Studio works',
           ),
         ],
       ),
@@ -908,6 +914,12 @@ class _SimpleAIStudioScreenState extends ConsumerState<SimpleAIStudioScreen> {
                   ),
                 ),
               ],
+            ),
+            const SizedBox(height: 8),
+            // AI content disclaimer (the render is a guide, not the real slab).
+            Text(
+              'AI-generated preview. Colour, veining and scale are approximate; see a real sample before you order.',
+              style: GoogleFonts.inter(fontSize: 11.5, color: palette.textSecondary, height: 1.35),
             ),
             const SizedBox(height: 12),
 
@@ -2316,7 +2328,7 @@ class _ApiArchitectureSheet extends ConsumerWidget {
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 Text(
-                  'AI Studio Architecture',
+                  'How AI Studio works',
                   style: GoogleFonts.playfairDisplay(
                     fontSize: 20,
                     fontWeight: FontWeight.w700,
@@ -2331,35 +2343,31 @@ class _ApiArchitectureSheet extends ConsumerWidget {
             ),
             const SizedBox(height: 16),
             _infoItem(
-              icon: Icons.cloud_done_outlined,
-              title: 'Backend API Endpoint',
-              description: 'https://grazia-stones.vercel.app/api/generate-visualization',
-              palette: palette,
-              accentGold: accentGold,
-            ),
-            const SizedBox(height: 12),
-            _infoItem(
-              icon: Icons.psychology_outlined,
-              title: 'Primary AI Model & API Key',
+              icon: Icons.auto_awesome_outlined,
+              title: 'AI-generated preview',
               description:
-                  'Google Gemini 2.5 Flash Image Generation.\nAPI Key: GEMINI_API_KEY (stored securely in backend environment).',
+                  'Renders are created by AI from your photo. Colour, veining, joints and scale are approximate. '
+                  'See a real sample or visit the showroom before you order.',
               palette: palette,
               accentGold: accentGold,
             ),
             const SizedBox(height: 12),
             _infoItem(
-              icon: Icons.filter_center_focus_rounded,
-              title: 'Room & Wall Vision Detection',
-              description: 'NVIDIA NIM Vision (Llama 3.2 11B Vision Instruct) via /api/wall-detect.',
-              palette: palette,
-              accentGold: accentGold,
-            ),
-            const SizedBox(height: 12),
-            _infoItem(
-              icon: Icons.bolt_rounded,
-              title: 'Offline / Hybrid Neural Engine',
+              icon: Icons.business_outlined,
+              title: 'Who processes your photo',
               description:
-                  'If Gemini rate limits or connection drops, Grazia GPU Compositor seamlessly renders realistic multi-shade wall claddings instantly without breaking.',
+                  'Google (Gemini) creates the preview. NVIDIA detects walls in room photos. Your photo is sent only '
+                  'after you agree and only when you start a render.',
+              palette: palette,
+              accentGold: accentGold,
+            ),
+            const SizedBox(height: 12),
+            _infoItem(
+              icon: Icons.lock_outline_rounded,
+              title: 'Your choice',
+              description:
+                  'Renders are saved to your account so you can find them again. You can withdraw AI consent in '
+                  'Settings and delete your account and its data from Profile.',
               palette: palette,
               accentGold: accentGold,
             ),

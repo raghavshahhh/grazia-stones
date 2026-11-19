@@ -4,6 +4,7 @@ import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:grazia_stones/core/models/ai_job.dart';
+import 'package:grazia_stones/core/services/ai_consent.dart';
 import 'package:grazia_stones/core/services/ai_endpoint_client.dart';
 import 'package:grazia_stones/core/services/supabase_service.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -799,6 +800,7 @@ class AIJobRepository {
       debugPrint('🔍 Triggering room analysis...');
       final client = _client;
       if (client != null) {
+        await AiConsent.require(); // the photo goes to NVIDIA (guideline 5.1.2(i))
         final response = await client.functions.invoke(
           'analyze-room',
           body: {

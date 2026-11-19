@@ -4,11 +4,14 @@ import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:grazia_stones/core/services/ai_consent.dart';
 import 'package:grazia_stones/core/services/mock_data_service.dart';
 import 'package:grazia_stones/features/aarna_ai/services/aarna_ai_service.dart';
 import 'package:grazia_stones/shared/widgets/aarna_living_avatar.dart';
 
 void main() {
+  setUp(() => AiConsent.debugGranted = true);
+  tearDown(() => AiConsent.debugGranted = null);
   final stones = MockDataService.stones;
 
   test('no designs from the server means no cards (plain answers stay plain)', () {

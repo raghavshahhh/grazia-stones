@@ -1,5 +1,6 @@
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart' show visibleForTesting;
+import 'ai_consent.dart';
 import 'supabase_service.dart';
 
 /// Shared HTTP client for the Vercel-hosted AI proxy endpoints
@@ -36,6 +37,8 @@ class AIEndpointClient {
     ProgressCallback? onSendProgress,
     ProgressCallback? onReceiveProgress,
   }) async {
+    // Nothing leaves the phone for an AI provider without the user's OK (guideline 5.1.2(i)).
+    await AiConsent.require();
     final accessToken =
         SupabaseService.instance.clientOrNull?.auth.currentSession?.accessToken;
     final response = await dio.post(

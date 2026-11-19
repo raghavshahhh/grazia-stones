@@ -9,6 +9,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:image/image.dart' as img;
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:grazia_stones/core/services/ai_consent.dart';
 import 'package:grazia_stones/core/di.dart';
 import 'package:grazia_stones/core/models/stone.dart';
 import 'package:grazia_stones/core/providers/ai_usage_provider.dart';
@@ -87,6 +88,8 @@ Future<void> _waitFor(WidgetTester tester, bool Function() done) async {
 
 void main() {
   setUpAll(() => GoogleFonts.config.allowRuntimeFetching = false);
+  setUp(() => AiConsent.debugGranted = true);
+  tearDown(() => AiConsent.debugGranted = null);
 
   testWidgets('progress card shows stages and time left; result offers colours and related stones', (tester) async {
     SharedPreferences.setMockInitialValues({});

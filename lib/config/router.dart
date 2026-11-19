@@ -62,9 +62,11 @@ import '../features/support/presentation/help_support_screen.dart';
 import '../features/custom_design/presentation/custom_design_screen.dart';
 import '../features/aarna_ai/presentation/aarna_ai_chat_screen.dart';
 import '../core/di.dart';
+import '../core/services/ai_consent.dart';
 import '../core/models/stone.dart';
 
-final GlobalKey<NavigatorState> _rootNavigatorKey = GlobalKey<NavigatorState>();
+// Shared with AiConsent so its dialog can open from service code.
+final GlobalKey<NavigatorState> _rootNavigatorKey = AiConsent.navigatorKey;
 
 /// Tab index → route mapping (Client Reference 5 tabs: Home, Collections, AI Studio, AR, Profile).
 const _tabRoutes = [
