@@ -48,7 +48,7 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> {
         'samples': c.from('sample_requests').count(),
         'samplesPending': c.from('sample_requests').count().eq('status', 'pending'),
         'aiQueued': c.from('ai_jobs').count().inFilter('status', ['queued', 'processing']),
-        'dealers': c.from('dealers').count(),
+        'dealers': c.from('dealers').count().eq('active', true),
         'clients': c.from('profiles').count(),
       };
       final values = await Future.wait(q.values);

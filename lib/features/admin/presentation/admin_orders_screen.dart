@@ -518,7 +518,7 @@ class _AdminOrdersScreenState extends ConsumerState<AdminOrdersScreen> {
                                         _searchQuery.isNotEmpty
                                             ? 'No orders matching "$_searchQuery"'
                                             : _statusFilter == 'all'
-                                                ? 'No orders found in database'
+                                                ? 'No orders yet'
                                                 : 'No orders with status "$_statusFilter"',
                                         style: GoogleFonts.inter(color: palette.textSecondary, fontSize: 13),
                                       ),

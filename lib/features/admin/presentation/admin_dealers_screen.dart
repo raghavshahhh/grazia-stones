@@ -94,7 +94,7 @@ class _AdminDealersScreenState extends ConsumerState<AdminDealersScreen> {
     final pinCtrl = TextEditingController(text: dealer?.pincode ?? '');
     final phoneCtrl = TextEditingController(text: dealer?.phone ?? '');
     final emailCtrl = TextEditingController(text: dealer?.email ?? '');
-    final ratingCtrl = TextEditingController(text: dealer?.rating.toString() ?? '4.8');
+    final ratingCtrl = TextEditingController(text: dealer?.rating.toString() ?? '0');
     bool isExclusive = dealer?.isExclusive ?? true;
 
     showDialog(
@@ -199,7 +199,7 @@ class _AdminDealersScreenState extends ConsumerState<AdminDealersScreen> {
                     'pincode': pinCtrl.text.trim(),
                     'phone': phoneCtrl.text.trim(),
                     'email': emailCtrl.text.trim().isNotEmpty ? emailCtrl.text.trim() : null,
-                    'rating': double.tryParse(ratingCtrl.text.trim()) ?? 4.8,
+                    'rating': double.tryParse(ratingCtrl.text.trim()) ?? 0,
                     'is_exclusive': isExclusive,
                     'active': true,
                   };
@@ -475,7 +475,7 @@ class _AdminDealersScreenState extends ConsumerState<AdminDealersScreen> {
                                                             const SizedBox(height: 4),
                                                             Row(
                                                               children: [
-                                                                Text(
+                                                                if (d.rating > 0) Text(
                                                                   '★ ${d.rating}',
                                                                   style: GoogleFonts.inter(
                                                                     color: Colors.amber.shade700,
@@ -484,7 +484,7 @@ class _AdminDealersScreenState extends ConsumerState<AdminDealersScreen> {
                                                                   ),
                                                                 ),
                                                                 if (d.phone.isNotEmpty) ...[
-                                                                  Text(' • ', style: TextStyle(color: palette.textTertiary)),
+                                                                  if (d.rating > 0) Text(' • ', style: TextStyle(color: palette.textTertiary)),
                                                                   Text(
                                                                     d.phone,
                                                                     style: GoogleFonts.inter(color: palette.textSecondary, fontSize: 11),

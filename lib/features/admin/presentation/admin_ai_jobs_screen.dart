@@ -521,7 +521,7 @@ class _AdminJobCard extends ConsumerWidget {
                       const SizedBox(width: 8),
                       Expanded(
                         child: Text(
-                          job.errorMessage!,
+                          _readableError(job.errorMessage!),
                           style: GoogleFonts.inter(
                             fontSize: 11,
                             color: const Color(0xFFD32F2F),
@@ -730,7 +730,7 @@ class _AdminJobDetailsSheet extends ConsumerWidget {
                     ),
                     const SizedBox(height: 6),
                     Text(
-                      job.errorMessage!,
+                      _readableError(job.errorMessage!),
                       style: GoogleFonts.inter(
                         fontSize: 12,
                         color: const Color(0xFFD32F2F),
@@ -832,4 +832,12 @@ class _AdminJobDetailsSheet extends ConsumerWidget {
       ),
     );
   }
+}
+
+/// Raw client exceptions ("DioException [bad response]: ...") mean nothing to the Grazia team.
+String _readableError(String raw) {
+  final m = RegExp(r'status code of (\d{3})').firstMatch(raw);
+  if (m != null) return 'AI service error (${m.group(1)}). The customer can retry from their AI Jobs screen.';
+  if (raw.contains('DioException')) return 'Could not reach the AI service. The customer can retry.';
+  return raw.replaceFirst(RegExp(r'^Exception:\s*'), '');
 }
