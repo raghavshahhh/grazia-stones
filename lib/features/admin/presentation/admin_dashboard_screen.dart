@@ -115,6 +115,7 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> {
         _Tile('Plans', 'Plus / Pro', Icons.workspace_premium_outlined, () => go('/admin/plans')),
       ]),
       ('People', [
+        _Tile('Analytics', 'Who uses what', Icons.query_stats_rounded, () => go('/admin/analytics'), accent: true),
         _Tile('Dealers', '${_n['dealers'] ?? 0} showrooms', Icons.storefront_outlined, () => go('/admin/dealers')),
         _Tile('Clients', '${_n['clients'] ?? 0} accounts', Icons.people_outline_rounded, () => _showRegisteredClientsSheet(context, palette)),
       ]),

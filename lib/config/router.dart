@@ -54,6 +54,7 @@ import '../features/admin/presentation/admin_samples_screen.dart';
 import '../features/admin/presentation/admin_ai_jobs_screen.dart';
 import '../features/admin/presentation/admin_plans_screen.dart';
 import '../features/admin/presentation/admin_ai_usage_screen.dart';
+import '../features/admin/presentation/admin_analytics_screen.dart';
 import '../features/dealer/presentation/dealer_leads_screen.dart';
 import '../features/pro/presentation/grazia_pro_screen.dart';
 import '../features/about/presentation/about_screen.dart';
@@ -65,6 +66,7 @@ import '../features/custom_design/presentation/custom_design_screen.dart';
 import '../features/aarna_ai/presentation/aarna_ai_chat_screen.dart';
 import '../core/di.dart';
 import '../core/services/ai_consent.dart';
+import '../core/services/app_events.dart';
 import '../core/models/stone.dart';
 
 // Shared with AiConsent so its dialog can open from service code.
@@ -298,7 +300,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
   final refresh = _AuthRefreshNotifier(ref);
   ref.onDispose(refresh.dispose);
 
-  return GoRouter(
+  final router = GoRouter(
     navigatorKey: _rootNavigatorKey,
     initialLocation: '/', // splash decides: first launch → onboarding → login, later → home
     refreshListenable: refresh,
@@ -453,6 +455,11 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         path: '/admin/plans',
         parentNavigatorKey: _rootNavigatorKey,
         pageBuilder: (context, state) => _slideUpPage(const AdminPlansScreen(), state),
+      ),
+      GoRoute(
+        path: '/admin/analytics',
+        parentNavigatorKey: _rootNavigatorKey,
+        pageBuilder: (context, state) => _slideUpPage(const AdminAnalyticsScreen(), state),
       ),
       GoRoute(
         path: '/admin/ai-usage',
@@ -817,6 +824,8 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       ),
     ],
   );
+  AppEvents.attach(router);
+  return router;
 });
 
 
