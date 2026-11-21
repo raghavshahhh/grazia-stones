@@ -2,7 +2,6 @@ import 'dart:async';
 import 'dart:convert';
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
-import 'package:flutter/services.dart';
 import 'package:grazia_stones/core/models/ai_job.dart';
 import 'package:grazia_stones/core/services/ai_consent.dart';
 import 'package:grazia_stones/core/services/ai_endpoint_client.dart';
@@ -663,24 +662,12 @@ class AIJobRepository {
             }
           }
         }
-      } catch (endpointErr) {
-        debugPrint('⚠️ Remote generation endpoint unavailable: $endpointErr. Using architectural render fallback.');
-        // Fallback: assign realistic architectural sample render based on variant index
-        final fallbackTemplates = [
-          'assets/images/hero_banner_1.png',
-          'assets/images/template_page-06.png',
-          'assets/images/hero_banner_2.png',
-          'assets/images/template_page-08.png',
-        ];
-        final assetPath = fallbackTemplates[job.variantIndex % fallbackTemplates.length];
-        try {
-          final byteData = await rootBundle.load(assetPath);
-          final bytes = byteData.buffer.asUint8List();
-          resultImageUrl = 'data:image/png;base64,${base64Encode(bytes)}';
-        } catch (_) {
-          resultImageUrl = inputDataUrl;
-        }
+      } on DioException catch (e) {
+        // Never show a stock photo as the customer's render: the job fails and they can retry.
+        final body = e.response?.data;
+        throw Exception(body is Map && body['error'] is String ? body['error'] : 'AI render is unavailable right now');
       }
+      if (resultImageUrl == null) throw Exception('The AI did not return an image');
 
       await updateJobStatus(
         jobId: jobId,
