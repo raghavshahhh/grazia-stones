@@ -2,7 +2,7 @@ import 'dart:async';
 import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:flutter/foundation.dart'
-    show TargetPlatform, defaultTargetPlatform, kIsWeb, kReleaseMode;
+    show TargetPlatform, defaultTargetPlatform, kIsWeb;
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -12,7 +12,6 @@ import 'package:grazia_stones/shared/theme/theme_provider.dart';
 import 'package:grazia_stones/shared/widgets/grazia_text_field.dart';
 import 'package:grazia_stones/shared/widgets/grazia_button.dart';
 import 'package:grazia_stones/core/di.dart';
-import 'package:grazia_stones/core/utils/validators.dart';
 import 'package:grazia_stones/core/utils/user_friendly_error.dart';
 import 'package:grazia_stones/core/services/storage_service.dart';
 import 'package:grazia_stones/shared/widgets/grazia_logo.dart';
@@ -32,6 +31,15 @@ bool appleSignInAvailable({
 }) =>
     ready && !web && (platform ?? defaultTargetPlatform) == TargetPlatform.iOS;
 
+/// 10-digit Indian mobile (an optional +91 / 0 in front is fine).
+String? validateIndianMobile(String? v) {
+  final digits = (v ?? '').replaceAll(RegExp(r'\D'), '');
+  final local = digits.length == 12 && digits.startsWith('91')
+      ? digits.substring(2)
+      : (digits.length == 11 && digits.startsWith('0') ? digits.substring(1) : digits);
+  return RegExp(r'^[6-9]\d{9}$').hasMatch(local) ? null : 'Enter a valid 10-digit mobile number';
+}
+
 class LoginScreen extends ConsumerStatefulWidget {
   const LoginScreen({super.key});
 
@@ -42,14 +50,15 @@ class LoginScreen extends ConsumerStatefulWidget {
 class _LoginScreenState extends ConsumerState<LoginScreen>
     with SingleTickerProviderStateMixin {
   final _formKey = GlobalKey<FormState>();
-  final _emailController = TextEditingController();
-  final _passwordController = TextEditingController();
-  final _emailFocusNode = FocusNode();
-  final _passwordFocusNode = FocusNode();
+  final _phoneController = TextEditingController();
+  final _codeController = TextEditingController();
+  final _codeFocusNode = FocusNode();
 
   bool _isLoading = false;
-  bool _obscurePassword = true;
   String? _errorMessage;
+  String? _sentTo; // the number the code went to; null = still on the number step
+  int _resendIn = 0;
+  Timer? _resendTimer;
 
   late AnimationController _shakeController;
   late Animation<double> _shakeAnimation;
@@ -68,10 +77,10 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
 
   @override
   void dispose() {
-    _emailController.dispose();
-    _passwordController.dispose();
-    _emailFocusNode.dispose();
-    _passwordFocusNode.dispose();
+    _phoneController.dispose();
+    _codeController.dispose();
+    _codeFocusNode.dispose();
+    _resendTimer?.cancel();
     _shakeController.dispose();
     super.dispose();
   }
@@ -90,79 +99,84 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
     }
   }
 
-  void _fillDemoCredentials() {
-    HapticFeedback.lightImpact();
-    setState(() {
-      _emailController.text = StorageService.demoEmail;
-      _passwordController.text = StorageService.demoPassword;
-      _errorMessage = null;
-    });
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(
-          'Demo credentials filled: ${StorageService.demoEmail}',
-          style: GoogleFonts.inter(fontWeight: FontWeight.w600),
-        ),
-        backgroundColor: const Color(0xFFD4AF37),
-        behavior: SnackBarBehavior.floating,
-        duration: const Duration(seconds: 2),
-      ),
-    );
-  }
-
-  Future<void> _loginWithEmailPassword() async {
+  Future<void> _sendCode() async {
     if (!_formKey.currentState!.validate()) {
       _triggerShake();
       return;
     }
-
+    final phone = _phoneController.text.trim();
+    HapticFeedback.mediumImpact();
     setState(() {
       _isLoading = true;
       _errorMessage = null;
     });
-
-    HapticFeedback.mediumImpact();
-
     try {
-      await ref
-          .read(authRiverpodProvider.notifier)
-          .loginWithApi(_emailController.text.trim(), _passwordController.text);
-
-      final state = ref.read(authRiverpodProvider);
-      if (mounted) {
-        setState(() => _isLoading = false);
-        if (state.isLoggedIn) {
-          unawaited(
-            StorageService.instance.saveClientProfile(
-              email: _emailController.text.trim(),
-              name: state.userName != 'Guest User' ? state.userName : null,
-            ),
-          );
-          _navigateAfterAuth();
-        } else if (state.error != null) {
-          setState(
-            () => _errorMessage = UserFriendlyError.from(
-              state.error,
-              fallbackMessage:
-                  'Invalid email or password. Please verify your credentials.',
-            ).message,
-          );
-          _triggerShake();
-        }
-      }
+      await ref.read(authRiverpodProvider.notifier).sendPhoneOtp(phone);
+      if (!mounted) return;
+      _codeController.clear();
+      setState(() {
+        _isLoading = false;
+        _sentTo = phone;
+      });
+      _startResendTimer();
+      _codeFocusNode.requestFocus();
     } catch (e) {
-      if (mounted) {
-        setState(() {
-          _isLoading = false;
-          _errorMessage = UserFriendlyError.from(
-            e,
-            fallbackMessage:
-                'Invalid email or password. Please verify your credentials.',
-          ).message;
-        });
-        _triggerShake();
-      }
+      if (!mounted) return;
+      setState(() {
+        _isLoading = false;
+        _errorMessage = UserFriendlyError.from(e, fallbackMessage: 'Could not send the code. Please try again.').message;
+      });
+      _triggerShake();
     }
+  }
+
+  void _startResendTimer() {
+    _resendTimer?.cancel();
+    setState(() => _resendIn = 30);
+    _resendTimer = Timer.periodic(const Duration(seconds: 1), (t) {
+      if (!mounted || _resendIn <= 1) {
+        t.cancel();
+        if (mounted) setState(() => _resendIn = 0);
+        return;
+      }
+      setState(() => _resendIn--);
+    });
+  }
+
+  Future<void> _verifyCode() async {
+    final code = _codeController.text.trim();
+    if (!RegExp(r'^\d{6}$').hasMatch(code)) {
+      setState(() => _errorMessage = 'Enter the 6-digit code we sent you.');
+      _triggerShake();
+      return;
+    }
+    HapticFeedback.mediumImpact();
+    setState(() {
+      _isLoading = true;
+      _errorMessage = null;
+    });
+    await ref.read(authRiverpodProvider.notifier).verifyPhoneOtp(_sentTo!, code);
+    if (!mounted) return;
+    final state = ref.read(authRiverpodProvider);
+    setState(() => _isLoading = false);
+    if (state.isLoggedIn) {
+      _navigateAfterAuth();
+    } else {
+      setState(() => _errorMessage = UserFriendlyError.from(
+            state.error,
+            fallbackMessage: 'That code is wrong or has expired. Check it or send a new one.',
+          ).message);
+      _triggerShake();
+    }
+  }
+
+  void _changeNumber() {
+    _resendTimer?.cancel();
+    setState(() {
+      _sentTo = null;
+      _resendIn = 0;
+      _errorMessage = null;
+    });
   }
 
   Future<void> _signInWithGoogle() => _socialSignIn(
@@ -242,7 +256,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
             // ── 1. Architectural Luxury Stone Background Image ──
             Positioned.fill(
               child: Image.asset(
-                'assets/images/auth_luxury_background.jpg',
+                'assets/images/brand_real/auth_relief_touch.jpg',
                 fit: BoxFit.cover,
                 alignment: Alignment.center,
                 errorBuilder: (_, _, _) =>
@@ -334,49 +348,6 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
                               ),
                             ),
                           ),
-                          // Quick Demo Fill Action Chip
-                          if (!kReleaseMode)
-                            GestureDetector(
-                              onTap: _fillDemoCredentials,
-                              child: Container(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 12,
-                                  vertical: 7,
-                                ),
-                                decoration: BoxDecoration(
-                                  color: const Color(
-                                    0xFFD4AF37,
-                                  ).withValues(alpha: 0.12),
-                                  borderRadius: BorderRadius.circular(20),
-                                  border: Border.all(
-                                    color: const Color(
-                                      0xFFD4AF37,
-                                    ).withValues(alpha: 0.40),
-                                    width: 0.8,
-                                  ),
-                                ),
-                                child: Row(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    const Icon(
-                                      Icons.flash_on_rounded,
-                                      size: 14,
-                                      color: Color(0xFFD4AF37),
-                                    ),
-                                    const SizedBox(width: 4),
-                                    Text(
-                                      'Quick Demo Login',
-                                      style: GoogleFonts.inter(
-                                        fontSize: 12,
-                                        fontWeight: FontWeight.w600,
-                                        color: const Color(0xFFD4AF37),
-                                        letterSpacing: 0.2,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            ),
                         ],
                       ),
 
@@ -417,7 +388,9 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
                             ),
                             const SizedBox(height: 6),
                             Text(
-                              'Sign in with your email and password to access your luxury stone collection & visualizers.',
+                              _sentTo == null
+                                  ? 'Sign in with your mobile number. We will text you a one-time code, no password needed.'
+                                  : 'Enter the 6-digit code sent to +91 ${_digits(_sentTo!)}.',
                               style: GoogleFonts.inter(
                                 fontSize: 13,
                                 color: Colors.white.withValues(alpha: 0.72),
@@ -502,111 +475,73 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
                                   ),
                                 ],
 
-                                // Email Field
-                                GraziaTextField(
-                                  label: 'Email Address',
-                                  controller: _emailController,
-                                  focusNode: _emailFocusNode,
-                                  keyboardType: TextInputType.emailAddress,
-                                  prefixIcon: Icons.email_outlined,
-                                  validator: Validators.email,
-                                ),
-
-                                const SizedBox(height: 16),
-
-                                // Password Field
-                                GraziaTextField(
-                                  label: 'Password',
-                                  controller: _passwordController,
-                                  focusNode: _passwordFocusNode,
-                                  obscure: _obscurePassword,
-                                  prefixIcon: Icons.lock_outline_rounded,
-                                  suffix: IconButton(
-                                    icon: Icon(
-                                      _obscurePassword
-                                          ? Icons.visibility_off_outlined
-                                          : Icons.visibility_outlined,
-                                      color: Colors.white54,
-                                      size: 19,
-                                    ),
-                                    onPressed: () => setState(
-                                      () =>
-                                          _obscurePassword = !_obscurePassword,
-                                    ),
-                                  ),
-                                  validator: (v) => v == null || v.isEmpty
-                                      ? 'Please enter your password'
-                                      : null,
-                                ),
-
-                                const SizedBox(height: 6),
-
-                                // Forgot Password link
-                                Align(
-                                  alignment: Alignment.centerRight,
-                                  child: TextButton(
-                                    onPressed: _isLoading
-                                        ? null
-                                        : () =>
-                                              context.push('/forgot-password'),
-                                    style: TextButton.styleFrom(
-                                      padding: const EdgeInsets.symmetric(
-                                        horizontal: 4,
-                                        vertical: 4,
-                                      ),
-                                      minimumSize: Size.zero,
-                                      tapTargetSize:
-                                          MaterialTapTargetSize.shrinkWrap,
-                                    ),
-                                    child: Text(
-                                      'Forgot Password?',
-                                      style: GoogleFonts.inter(
-                                        color: const Color(0xFFD4AF37),
-                                        fontWeight: FontWeight.w600,
-                                        fontSize: 12,
-                                      ),
-                                    ),
-                                  ),
-                                ),
-
-                                const SizedBox(height: 18),
-
-                                // Primary CTA: Sign In
-                                GraziaButton(
-                                  label: 'Sign In',
-                                  icon: Icons.arrow_forward_rounded,
-                                  onPressed: _isLoading
-                                      ? null
-                                      : _loginWithEmailPassword,
-                                  isLoading: _isLoading,
-                                ),
-
-                                const SizedBox(height: 14),
-
-                                // Register Link
-                                Center(
-                                  child: TextButton(
-                                    onPressed: () => context.push('/register'),
-                                    child: RichText(
-                                      text: TextSpan(
-                                        text: "Don't have an account? ",
-                                        style: GoogleFonts.inter(
-                                          color: Colors.white70,
-                                          fontSize: 13,
-                                        ),
-                                        children: [
-                                          TextSpan(
-                                            text: 'Create Account',
+                                if (_sentTo == null) ...[
+                                  GraziaTextField(
+                                    label: 'Mobile Number',
+                                    hint: '98765 43210',
+                                    controller: _phoneController,
+                                    keyboardType: TextInputType.phone,
+                                    prefix: Padding(
+                                      padding: const EdgeInsets.only(left: 16, right: 8),
+                                      child: Align(
+                                        widthFactor: 1,
+                                        child: Text('+91',
                                             style: GoogleFonts.inter(
-                                              color: const Color(0xFFD4AF37),
-                                              fontWeight: FontWeight.w700,
-                                            ),
-                                          ),
-                                        ],
+                                                color: Colors.white, fontSize: 15, fontWeight: FontWeight.w600)),
                                       ),
                                     ),
+                                    validator: validateIndianMobile,
                                   ),
-                                ),
+                                  const SizedBox(height: 20),
+                                  GraziaButton(
+                                    label: 'Send OTP',
+                                    icon: Icons.sms_outlined,
+                                    onPressed: _isLoading ? null : _sendCode,
+                                    isLoading: _isLoading,
+                                  ),
+                                ] else ...[
+                                  GraziaTextField(
+                                    label: 'OTP',
+                                    hint: '6-digit code',
+                                    controller: _codeController,
+                                    focusNode: _codeFocusNode,
+                                    keyboardType: TextInputType.number,
+                                    prefixIcon: Icons.lock_outline_rounded,
+                                    maxLength: 6,
+                                    onChanged: (v) {
+                                      if (v.length == 6 && !_isLoading) _verifyCode();
+                                    },
+                                  ),
+                                  const SizedBox(height: 14),
+                                  GraziaButton(
+                                    label: 'Verify & Continue',
+                                    icon: Icons.arrow_forward_rounded,
+                                    onPressed: _isLoading ? null : _verifyCode,
+                                    isLoading: _isLoading,
+                                  ),
+                                  const SizedBox(height: 8),
+                                  Row(
+                                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                    children: [
+                                      TextButton(
+                                        onPressed: _isLoading ? null : _changeNumber,
+                                        child: Text('Change number',
+                                            style: GoogleFonts.inter(color: Colors.white70, fontSize: 12.5)),
+                                      ),
+                                      TextButton(
+                                        onPressed: _isLoading || _resendIn > 0 ? null : _sendCode,
+                                        child: Text(
+                                          _resendIn > 0 ? 'Resend in ${_resendIn}s' : 'Resend OTP',
+                                          style: GoogleFonts.inter(
+                                            color: _resendIn > 0 ? Colors.white38 : const Color(0xFFD4AF37),
+                                            fontWeight: FontWeight.w600,
+                                            fontSize: 12.5,
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ],
                               ],
                             ),
                           ),
@@ -738,6 +673,11 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
         ),
       ),
     );
+  }
+
+  static String _digits(String phone) {
+    final d = phone.replaceAll(RegExp(r'\D'), '');
+    return d.length > 10 ? d.substring(d.length - 10) : d;
   }
 
   Widget _buildGoogleAuthButton({

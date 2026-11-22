@@ -308,6 +308,12 @@ class AuthRiverpodNotifier extends StateNotifier<AuthRiverpodState> {
   /// Sign in with Apple (iPhone)
   Future<void> signInWithApple() => _socialSignIn(_repo.signInWithApple);
 
+  /// Phone login, step 1: texts a 6-digit code. Throws so the screen can show why it failed.
+  Future<void> sendPhoneOtp(String phone) => _repo.sendOtp(phone);
+
+  /// Phone login, step 2: a new number becomes a new account, a known one signs back in.
+  Future<void> verifyPhoneOtp(String phone, String code) => _socialSignIn(() => _repo.verifyOtp(phone, code));
+
   /// A null user means a browser flow was started; [_listenForDeepLinkSignIn] finishes it.
   Future<void> _socialSignIn(Future<User?> Function() signIn) async {
     state = state.copyWith(isLoading: true, error: null);

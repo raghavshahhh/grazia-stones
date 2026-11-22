@@ -74,7 +74,7 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
             // ── 1. Architectural Luxury Stone Background Image ──
             Positioned.fill(
               child: Image.asset(
-                'assets/images/auth_luxury_background.jpg',
+                'assets/images/brand_real/auth_relief_touch.jpg',
                 fit: BoxFit.cover,
                 alignment: Alignment.center,
                 errorBuilder: (_, _, _) =>

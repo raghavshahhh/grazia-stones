@@ -161,6 +161,7 @@ flutter:
   assets:
     - assets/brand/
     - assets/images/
+    - assets/images/brand_real/
     - assets/images/products/
     - assets/images/collections/
     - assets/ar_textures/

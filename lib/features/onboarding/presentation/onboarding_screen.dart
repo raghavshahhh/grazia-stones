@@ -19,15 +19,25 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
   final PageController _pageController = PageController();
   int _currentPage = 0;
 
+  // Real Grazia installations (client photos, logo and captions cropped out): assets/images/brand_real/.
   final List<_OnboardingPage> _pages = const [
+    _OnboardingPage(
+      heading1: 'Sculpting',
+      heading2: 'Extraordinary',
+      heading3: 'Spaces',
+      tagline: 'With the timeless beauty of stone',
+      subtitle:
+          'Innovative stone panels, 3D relief surfaces & architectural textures.',
+      imagePath: 'assets/images/brand_real/onboarding_sculpted_swirl.jpg',
+    ),
     _OnboardingPage(
       heading1: 'Design',
       heading2: 'Your Dream',
       heading3: 'Space',
-      tagline: 'With the power of AI | AR | VR',
+      tagline: 'With the power of AI | AR | 3D',
       subtitle:
-          'Innovative stone panels, 3D relief surfaces & architectural textures.',
-      imagePath: 'assets/images/onboarding_hero_room.jpg',
+          'Browse every Grazia design and see it on your own wall before you buy.',
+      imagePath: 'assets/images/brand_real/onboarding_jaali_living.jpg',
     ),
     _OnboardingPage(
       heading1: 'Precision AI',
@@ -36,18 +46,19 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
       tagline: 'Your Wall, Visualized in Seconds',
       subtitle:
           'Upload or capture any living space to visualize realistic stone cladding in seconds.',
-      imagePath: 'assets/images/home_hero_living_room.jpg',
+      imagePath: 'assets/images/brand_real/onboarding_tropical_mural.jpg',
     ),
     _OnboardingPage(
-      heading1: 'Virtual Reality',
-      heading2: 'Interactive',
-      heading3: 'Showroom',
-      tagline: 'Step Inside 3D Luxury Spaces',
+      heading1: 'Feel The',
+      heading2: 'Difference',
+      heading3: 'In One Touch',
+      tagline: 'Samples, quotes & dealers near you',
       subtitle:
-          'Walk through virtual architectural villas, hotel lobbies and calculate BOQ estimates.',
-      imagePath: 'assets/images/onboarding_3.png',
+          'Order samples, get a quote and find a Grazia showroom near you.',
+      imagePath: 'assets/images/brand_real/auth_relief_touch.jpg',
     ),
   ];
+
 
   @override
   void dispose() {
