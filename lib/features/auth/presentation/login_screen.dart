@@ -5,7 +5,10 @@ import 'package:flutter/foundation.dart'
     show TargetPlatform, defaultTargetPlatform, kIsWeb;
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'dart:convert';
 import 'package:go_router/go_router.dart';
+import 'package:http/http.dart' as http;
+import 'package:grazia_stones/core/config/env_config.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:sign_in_with_apple/sign_in_with_apple.dart';
 import 'package:grazia_stones/shared/theme/theme_provider.dart';
@@ -40,6 +43,21 @@ String? validateIndianMobile(String? v) {
   return RegExp(r'^[6-9]\d{9}$').hasMatch(local) ? null : 'Enter a valid 10-digit mobile number';
 }
 
+/// Phone OTP shows only once Supabase Auth has an SMS provider (Auth > Providers > Phone), so switching it on
+/// needs no app update. Any failure = hidden, never a dead "Send OTP" button.
+Future<bool> phoneLoginEnabled() async {
+  try {
+    final env = EnvConfig();
+    final res = await http
+        .get(Uri.parse('${env.supabaseUrl}/auth/v1/settings'), headers: {'apikey': env.supabasePublishableKey})
+        .timeout(const Duration(seconds: 6));
+    final body = jsonDecode(res.body);
+    return res.statusCode == 200 && body is Map && body['external'] is Map && body['external']['phone'] == true;
+  } catch (_) {
+    return false;
+  }
+}
+
 class LoginScreen extends ConsumerStatefulWidget {
   const LoginScreen({super.key});
 
@@ -58,6 +76,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
   String? _errorMessage;
   String? _sentTo; // the number the code went to; null = still on the number step
   int _resendIn = 0;
+  bool _phoneEnabled = false;
   Timer? _resendTimer;
 
   late AnimationController _shakeController;
@@ -73,6 +92,9 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
     _shakeAnimation = Tween<double>(begin: 0, end: 10).animate(
       CurvedAnimation(parent: _shakeController, curve: Curves.elasticIn),
     );
+    phoneLoginEnabled().then((on) {
+      if (mounted && on) setState(() => _phoneEnabled = true);
+    });
   }
 
   @override
@@ -388,7 +410,9 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
                             ),
                             const SizedBox(height: 6),
                             Text(
-                              _sentTo == null
+                              !_phoneEnabled
+                                  ? 'Sign in with Google or Apple in one tap. No password needed.'
+                                  : _sentTo == null
                                   ? 'Sign in with your mobile number. We will text you a one-time code, no password needed.'
                                   : 'Enter the 6-digit code sent to +91 ${_digits(_sentTo!)}.',
                               style: GoogleFonts.inter(
@@ -403,7 +427,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
 
                       const SizedBox(height: 22),
 
-                      // ── Glassmorphic Auth Card Container ──
+                      if (_phoneEnabled || _errorMessage != null)
                       ClipRRect(
                         borderRadius: BorderRadius.circular(22),
                         child: BackdropFilter(
@@ -475,7 +499,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
                                   ),
                                 ],
 
-                                if (_sentTo == null) ...[
+                                if (_phoneEnabled && _sentTo == null) ...[
                                   GraziaTextField(
                                     label: 'Mobile Number',
                                     hint: '98765 43210',
@@ -499,7 +523,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
                                     onPressed: _isLoading ? null : _sendCode,
                                     isLoading: _isLoading,
                                   ),
-                                ] else ...[
+                                ] else if (_phoneEnabled) ...[
                                   GraziaTextField(
                                     label: 'OTP',
                                     hint: '6-digit code',

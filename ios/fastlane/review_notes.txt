@@ -1,7 +1,7 @@
 Thank you for reviewing Grazia Stones, the official app of Grazia Stones (natural stone and wall cladding, Kanpur, India).
 
-DEMO ACCOUNT
-Use the demo account above (Profile > Sign in > Email). You can also browse the catalogue without signing in. Sign in with Apple is available on the login screen.
+SIGNING IN
+No demo account is needed: the app has no passwords. On the login screen tap "Sign in with Apple" (or "Continue with Google"); a new account is created on first sign-in. The catalogue, stone pages, 3D Wall and Live AR can also be used without signing in.
 
 WHERE TO LOOK
 - Live AR (centre button "Live AR" in the tab bar): point the camera at a wall, then tap a design to place it. Needs a real iPhone; LiDAR is used when present, other iPhones use plane detection.
