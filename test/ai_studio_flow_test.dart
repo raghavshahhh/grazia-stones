@@ -1,5 +1,7 @@
 // AI Room Studio end to end with a fake HTTP adapter: no real render, no quota.
 import 'dart:async';
+
+import 'package:grazia_stones/features/ai_viz/services/ai_studio_render.dart';
 import 'dart:convert';
 
 import 'package:dio/dio.dart';
@@ -119,6 +121,10 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Living Room').last);
     await tester.pumpAndSettle();
+    // Optional wall size travels with the render so the AI can count pieces.
+    await tester.enterText(find.byKey(const Key('wall-width')), '12');
+    await tester.enterText(find.byKey(const Key('wall-height')), '10');
+    await tester.pumpAndSettle();
 
     await tester.tap(find.text('Generate Realistic Result'));
     await tester.pump();
@@ -131,6 +137,7 @@ void main() {
     final first = adapter.requests.single;
     expect(first['image'], startsWith('data:image/jpeg;base64,'));
     expect(first['stoneName'], 'Stone me');
+    expect(first['wallSize'], {'width': 12.0, 'height': 10.0, 'unit': 'ft'});
 
     adapter.release();
     await _waitFor(tester, () => find.text('Try it in another colour').evaluate().isNotEmpty);
@@ -139,6 +146,7 @@ void main() {
     expect(find.text('Grey'), findsOneWidget);
     expect(find.text('Rust'), findsOneWidget);
     expect(find.text('You may also like'), findsOneWidget);
+    expect(find.text(aiPreviewDisclaimer), findsOneWidget);
     expect(find.text('Stone l1'), findsOneWidget);
     expect(find.text('Stone o1'), findsOneWidget); // same category, after the same-collection stone
 

@@ -58,42 +58,129 @@ RULES:
 - Output a photorealistic result, not a flat texture overlay.`;
 }
 
+// Gemini image models accept only these output ratios (generationConfig.imageConfig.aspectRatio).
+const ASPECT_RATIOS = ['1:1', '2:3', '3:2', '3:4', '4:3', '4:5', '5:4', '9:16', '16:9', '21:9'];
+
+// Pixel size of a base64 JPEG or PNG, read from its header; null if unknown.
+function _imageSize(base64) {
+  let buf;
+  try {
+    buf = Buffer.from(base64.slice(0, 200_000), 'base64');
+  } catch {
+    return null;
+  }
+  if (buf.length > 24 && buf.readUInt32BE(0) === 0x89504e47) {
+    return { width: buf.readUInt32BE(16), height: buf.readUInt32BE(20) };
+  }
+  if (buf[0] !== 0xff || buf[1] !== 0xd8) return null;
+  let i = 2;
+  while (i + 9 < buf.length) {
+    if (buf[i] !== 0xff) { i++; continue; }
+    const marker = buf[i + 1];
+    // SOF0..SOF15 except DHT (C4), JPG (C8) and DAC (CC) carry the frame size.
+    if (marker >= 0xc0 && marker <= 0xcf && ![0xc4, 0xc8, 0xcc].includes(marker)) {
+      return { height: buf.readUInt16BE(i + 5), width: buf.readUInt16BE(i + 7) };
+    }
+    i += 2 + buf.readUInt16BE(i + 2);
+  }
+  return null;
+}
+
+// The supported ratio closest to the room photo, so Gemini neither crops nor zooms it.
+function _nearestAspect(size) {
+  if (!size || !size.width || !size.height) return null;
+  const target = Math.log(size.width / size.height);
+  let best = null;
+  for (const r of ASPECT_RATIOS) {
+    const [w, h] = r.split(':').map(Number);
+    const d = Math.abs(Math.log(w / h) - target);
+    if (!best || d < best.d) best = { r, d };
+  }
+  return best.r;
+}
+
+// "size 300 × 300 mm, thickness 18 mm" / "60 x 120 cm" → piece width and height in mm.
+function _pieceMm(spec) {
+  if (typeof spec !== 'string') return null;
+  const m = spec.match(/(\d+(?:\.\d+)?)\s*(mm|cm|in|ft)?\s*[x×*]\s*(\d+(?:\.\d+)?)\s*(mm|cm|in|ft)?/i);
+  if (!m) return null;
+  const unit = (m[4] || m[2] || 'mm').toLowerCase();
+  const k = { mm: 1, cm: 10, in: 25.4, ft: 304.8 }[unit];
+  const w = Math.round(Number(m[1]) * k);
+  const h = Math.round(Number(m[3]) * k);
+  return w >= 10 && h >= 10 && w <= 5000 && h <= 5000 ? { w, h } : null;
+}
+
+// Optional wall size the user typed: { width, height, unit: 'ft' | 'm' } → mm, or null.
+function _wallMm(wall) {
+  if (!wall || typeof wall !== 'object') return null;
+  const k = wall.unit === 'm' ? 1000 : wall.unit === 'ft' ? 304.8 : null;
+  const w = Number(wall.width), h = Number(wall.height);
+  if (!k || !(w > 0) || !(h > 0)) return null;
+  const mm = { w: Math.round(w * k), h: Math.round(h * k), label: `${w} × ${h} ${wall.unit}` };
+  // 0.5 m to 60 m covers a niche to a building facade.
+  return mm.w >= 500 && mm.h >= 500 && mm.w <= 60000 && mm.h <= 60000 ? mm : null;
+}
+
 // Used when the user supplies an actual photo of the material/design instead
 // of picking a catalog stone by name — the two images are sent to Gemini
 // together so the *real* uploaded texture is what gets applied, not a text
 // guess at what "marble" or "granite" might look like.
-function _buildCompositePrompt({ color, finish, designSpec } = {}) {
+function _buildCompositePrompt({ color, finish, designSpec, wallSize } = {}) {
   const colorInstruction = color ? `Adapt the material with a ${color} color tone/finish.` : '';
-  const specInstruction = designSpec
-    ? `REAL PRODUCT SIZE: ${designSpec}. Scale the pattern so one tile/piece is that real size relative to doors, furniture and the room, and keep the joints and relief pattern exactly as in the SECOND image.`
-    : 'Keep the tile/pattern scale realistic relative to doors and furniture.';
+  const piece = _pieceMm(designSpec);
+  const wall = _wallMm(wallSize);
+  const scaleLines = [];
+  if (piece) {
+    scaleLines.push(
+      `Render the stone pieces at real-world scale. Each piece is ${piece.w} mm by ${piece.h} mm. Typical door height is about 2100 mm, use doors, switches, windows and furniture in the photo as scale references. Do not enlarge the pattern. Show the correct number of pieces across the wall.`,
+    );
+  } else {
+    scaleLines.push(
+      'Render the material at real-world scale. Typical door height is about 2100 mm, use doors, switches, windows and furniture in the photo as scale references. Do not enlarge the pattern.',
+    );
+  }
+  if (wall && piece) {
+    const across = Math.max(1, Math.round(wall.w / piece.w));
+    const up = Math.max(1, Math.round(wall.h / piece.h));
+    scaleLines.push(
+      `The wall in the photo is about ${wall.label} (${wall.w} mm wide by ${wall.h} mm high), so it holds roughly ${across} pieces across and ${up} pieces up.`,
+    );
+  } else if (wall) {
+    scaleLines.push(`The wall in the photo is about ${wall.label} (${wall.w} mm wide by ${wall.h} mm high).`);
+  } else {
+    scaleLines.push('The wall size is not given: estimate it from the reference objects in the photo before placing the pieces.');
+  }
+  if (designSpec && !piece) scaleLines.push(`Product details: ${designSpec}.`);
   return `You are an expert architectural visualization AI and photorealistic inpainting engine.
 
 You are given two images:
-1. The FIRST image is a real photo of an indoor room (e.g. living room, bedroom) with furniture (sofa, tables, decor, plants, ceiling).
-2. The SECOND image is a close-up texture photo of a real stone/tile cladding material.
+1. The FIRST image is a real photo of a wall: inside a room, or the outside of a building.
+2. The SECOND image shows the real stone/tile cladding product. It may be a close-up, or a photo of the product already installed in a different room. Take ONLY the material, colour, relief and pattern from it. Do NOT copy its scale, camera distance or framing: the size of the pattern in the SECOND image says nothing about its size on the FIRST image's wall.
 
-TASK: Inpaint the EXACT stone/tile material from the SECOND image ONLY onto the vertical background wall surfaces in the FIRST image.${colorInstruction ? ` ${colorInstruction}` : ''}
+TASK: Inpaint the EXACT stone/tile material from the SECOND image ONLY onto the main vertical wall surface in the FIRST image.${colorInstruction ? ` ${colorInstruction}` : ''}
+
+SCALE (most important):
+${scaleLines.map((l) => `- ${l}`).join('\n')}
 
 STRICT OCCLUSION & FOREGROUND PRESERVATION RULES:
 1. PRESERVE ALL FURNITURE & FOREGROUND:
-   - Accurately detect the sofa, cushions, coffee tables, armchairs, potted plants, lighting fixtures, curtains, ceiling, and floor.
+   - Accurately detect furniture, cushions, tables, plants, lighting fixtures, curtains, doors, windows, gates, railings, pipes, ceiling, floor and ground.
    - All foreground objects MUST remain 100% intact, crisp, and in front of the wall.
-   - NEVER draw, paste, or bleed the stone texture over the sofa, cushions, plants, or window frames.
+   - NEVER draw, paste, or bleed the stone texture over furniture, plants, doors, windows or frames.
 2. WALL-ONLY SURFACE INPAINTING:
-   - Replace ONLY the background vertical wall paint/plaster behind and around the furniture.
+   - Replace ONLY the wall paint/plaster/brick behind and around those objects.
 3. REALISTIC CONTACT LIGHTING & DEPTH:
-   - Render natural ambient occlusion and subtle contact shadows behind the sofa backrest and along corners onto the stone wall.
-   - Retain existing directional lighting (such as ceiling downlights and natural window light) so the stone looks physically installed in the actual room.
+   - Render natural ambient occlusion and subtle contact shadows where objects meet the wall and along corners.
+   - Retain the existing light (downlights, window light or sunlight) so the stone looks physically installed.
 4. KEEP THE PHOTO IDENTICAL EXCEPT THE WALL:
-   - Do NOT regenerate, restyle, recolour, crop, zoom, or re-light the room. Same camera angle, same framing, same furniture, same floor, ceiling, windows, curtains and decor, pixel for pixel outside the wall surface.
+   - Do NOT regenerate, restyle, recolour, crop, zoom, or re-light the scene. Same camera angle, same framing, same objects, pixel for pixel outside the wall surface.
    - Do NOT add, remove, move or invent any object, person, text or logo.
-   - Only the wall surface changes, and it must show the design from the SECOND image, not a similar-looking new design.
-5. ${specInstruction}
-6. Output a single pristine photorealistic photograph with the same resolution and aspect ratio as the FIRST image.`;
+   - Only the wall surface changes, and it must show the design from the SECOND image, not a similar-looking new design. Keep its joints and relief exactly as in the SECOND image.
+5. Output a single pristine photorealistic photograph with the same resolution and aspect ratio as the FIRST image.`;
 }
 
-module.exports = async (req, res) => {
+module.exports = async function handler(req, res) {
   const rawOrigin = req.headers.origin || req.headers.referer || '';
   let originValue = '';
   try {
@@ -156,7 +243,7 @@ module.exports = async (req, res) => {
   }
 
   const body = req.body || {};
-  const { image, designImage, variantIndex, designSpec } = body;
+  const { image, designImage, variantIndex, designSpec, wallSize } = body;
   // Free text goes into the image prompt: strings only, short.
   const short = (v) => (typeof v === 'string' ? v.slice(0, 80) : undefined);
   const stoneName = short(body.stoneName);
@@ -231,7 +318,7 @@ module.exports = async (req, res) => {
   try {
     const safeSpec = typeof designSpec === 'string' ? designSpec.slice(0, 200) : '';
     const prompt = hasDesignImage
-      ? _buildCompositePrompt({ color, finish, designSpec: safeSpec })
+      ? _buildCompositePrompt({ color, finish, designSpec: safeSpec, wallSize })
       : _buildPrompt({ stoneName, color, finish, variantIndex: variant });
 
     const requestParts = hasDesignImage
@@ -247,14 +334,23 @@ module.exports = async (req, res) => {
 
     // Image only: the app never shows the text part, and skipping it saves output tokens and time.
     // A model that rejects image-only (400) is asked once more the old way, TEXT + IMAGE.
-    const makeBody = (responseModalities) =>
-      JSON.stringify({ contents: [{ parts: requestParts }], generationConfig: { responseModalities } });
+    // Lock the output to the room photo's shape so the wall is not cropped or zoomed (scale drift).
+    const aspectRatio = _nearestAspect(_imageSize(base64Data));
+    const makeBody = (responseModalities, withAspect = true) =>
+      JSON.stringify({
+        contents: [{ parts: requestParts }],
+        generationConfig: {
+          responseModalities,
+          ...(aspectRatio && withAspect ? { imageConfig: { aspectRatio } } : {}),
+        },
+      });
     const imageOnlyBody = makeBody(['IMAGE']);
     let geminiRes;
     for (const model of GEMINI_IMAGE_MODELS) {
       usedModel = model;
       let networkError = false;
-      for (const body of [imageOnlyBody, null]) {
+      // A model that rejects imageConfig or image-only (400) is asked once more the old way.
+      for (const body of [imageOnlyBody, makeBody(['IMAGE'], false), null]) {
         try {
           geminiRes = await fetch(geminiUrl(model), {
             method: 'POST',
@@ -329,3 +425,6 @@ module.exports = async (req, res) => {
     res.status(500).json({ error: 'Generation failed. Please try again.' });
   }
 };
+
+// For tests and the before/after script: no I/O.
+module.exports._internals = { _imageSize, _nearestAspect, _pieceMm, _wallMm, _buildCompositePrompt };

@@ -82,4 +82,12 @@ void main() {
     expect(relatedStones(me, all, limit: 2).map((s) => s.id), ['l1', 'l2']);
     expect(relatedStones(_stone('lone'), all), isEmpty);
   });
+
+  test('wallSizePayload keeps only a positive width and height', () {
+    expect(wallSizePayload('12', '10', 'ft'), {'width': 12.0, 'height': 10.0, 'unit': 'ft'});
+    expect(wallSizePayload(' 3,5 ', '2.7', 'm'), {'width': 3.5, 'height': 2.7, 'unit': 'm'});
+    expect(wallSizePayload('', '10', 'ft'), isNull);
+    expect(wallSizePayload('12', '0', 'ft'), isNull);
+    expect(wallSizePayload('abc', '10', 'ft'), isNull);
+  });
 }

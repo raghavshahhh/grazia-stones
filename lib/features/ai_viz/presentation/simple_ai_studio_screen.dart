@@ -234,6 +234,11 @@ class _SimpleAIStudioScreenState extends ConsumerState<SimpleAIStudioScreen> {
   // JPEG data URL per picked image, started off the UI thread as soon as the image is chosen.
   final _jpegCache = Expando<Future<String>>();
   String? _statusNote;
+
+  // Optional wall size (Step 1). Sent to the AI so it can place the right number of pieces.
+  final _wallWidth = TextEditingController();
+  final _wallHeight = TextEditingController();
+  String _wallUnit = 'ft';
   String? _error;
   bool _showOriginal = false;
 
@@ -652,6 +657,7 @@ class _SimpleAIStudioScreenState extends ConsumerState<SimpleAIStudioScreen> {
           'designImage': images[1],
           'stoneName': _preSelectedStoneName ?? 'Natural Stone',
           if (_preSelectedStoneSpec != null) 'designSpec': _preSelectedStoneSpec,
+          'wallSize': ?wallSizePayload(_wallWidth.text, _wallHeight.text, _wallUnit),
         },
         onSendProgress: (sent, total) {
           if (total <= 0 || !mounted || !_generating) return;
@@ -788,6 +794,8 @@ class _SimpleAIStudioScreenState extends ConsumerState<SimpleAIStudioScreen> {
   @override
   void dispose() {
     _scrollController.dispose();
+    _wallWidth.dispose();
+    _wallHeight.dispose();
     super.dispose();
   }
 
@@ -915,12 +923,6 @@ class _SimpleAIStudioScreenState extends ConsumerState<SimpleAIStudioScreen> {
                   ),
                 ),
               ],
-            ),
-            const SizedBox(height: 8),
-            // AI content disclaimer (the render is a guide, not the real slab).
-            Text(
-              'AI-generated preview. Colour, veining and scale are approximate; see a real sample before you order.',
-              style: GoogleFonts.inter(fontSize: 11.5, color: palette.textSecondary, height: 1.35),
             ),
             const SizedBox(height: 12),
 
@@ -1091,8 +1093,14 @@ class _SimpleAIStudioScreenState extends ConsumerState<SimpleAIStudioScreen> {
                         ],
                       ),
                     ),
-                    const SizedBox(height: 16),
-
+                    const SizedBox(height: 8),
+                    // The render is a guide, not the real wall (client feedback: pieces looked too big).
+                    Text(
+                      aiPreviewDisclaimer,
+                      key: const Key('ai-preview-disclaimer'),
+                      style: GoogleFonts.inter(fontSize: 11.5, color: palette.textSecondary, height: 1.35),
+                    ),
+                    const SizedBox(height: 14),
 
                     // Matching Collections Recommendation Chip
                     Container(
@@ -1268,6 +1276,15 @@ class _SimpleAIStudioScreenState extends ConsumerState<SimpleAIStudioScreen> {
               onTap: () => _pick(true),
               palette: palette,
               isDark: isDark,
+            ),
+            const SizedBox(height: 10),
+            _WallSizeRow(
+              width: _wallWidth,
+              height: _wallHeight,
+              unit: _wallUnit,
+              onUnit: (u) => setState(() => _wallUnit = u),
+              palette: palette,
+              accent: accentGold,
             ),
             const SizedBox(height: 14),
 
@@ -3130,3 +3147,79 @@ class _FullscreenStudioViewerState extends State<_FullscreenStudioViewer> {
     );
   }
 }
+
+/// Optional "Wall size" input under Step 1: width × height in ft or m.
+class _WallSizeRow extends StatelessWidget {
+  const _WallSizeRow({
+    required this.width,
+    required this.height,
+    required this.unit,
+    required this.onUnit,
+    required this.palette,
+    required this.accent,
+  });
+
+  final TextEditingController width;
+  final TextEditingController height;
+  final String unit;
+  final ValueChanged<String> onUnit;
+  final LuxuryPalette palette;
+  final Color accent;
+
+  @override
+  Widget build(BuildContext context) {
+    Widget field(TextEditingController c, String hint, String key) => Expanded(
+          child: TextField(
+            key: Key(key),
+            controller: c,
+            keyboardType: const TextInputType.numberWithOptions(decimal: true),
+            textInputAction: TextInputAction.next,
+            style: GoogleFonts.inter(fontSize: 13, color: palette.textPrimary),
+            decoration: InputDecoration(
+              isDense: true,
+              hintText: hint,
+              hintStyle: GoogleFonts.inter(fontSize: 13, color: palette.textTertiary),
+              contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
+              filled: true,
+              fillColor: palette.surfaceDark,
+              border: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide(color: palette.border)),
+              enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide(color: palette.border)),
+            ),
+          ),
+        );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          'Wall size (optional) – helps the AI show the stone at real scale',
+          style: GoogleFonts.inter(fontSize: 11.5, color: palette.textSecondary),
+        ),
+        const SizedBox(height: 6),
+        Row(
+          children: [
+            field(width, 'Width', 'wall-width'),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 6),
+              child: Text('×', style: GoogleFonts.inter(fontSize: 14, color: palette.textSecondary)),
+            ),
+            field(height, 'Height', 'wall-height'),
+            const SizedBox(width: 8),
+            for (final u in const ['ft', 'm'])
+              Padding(
+                padding: const EdgeInsets.only(left: 4),
+                child: ChoiceChip(
+                  key: Key('wall-unit-$u'),
+                  label: Text(u, style: GoogleFonts.inter(fontSize: 12, fontWeight: FontWeight.w600)),
+                  selected: unit == u,
+                  selectedColor: accent.withValues(alpha: 0.2),
+                  onSelected: (_) => onUnit(u),
+                  visualDensity: VisualDensity.compact,
+                ),
+              ),
+          ],
+        ),
+      ],
+    );
+  }
+}
+
