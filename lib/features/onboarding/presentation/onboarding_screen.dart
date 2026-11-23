@@ -19,7 +19,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
   final PageController _pageController = PageController();
   int _currentPage = 0;
 
-  // Real Grazia installations (client photos, logo and captions cropped out): assets/images/brand_real/.
+  // Real Grazia installations (client-supplied clean originals, 2026-11-23): assets/images/brand_real/.
   final List<_OnboardingPage> _pages = const [
     _OnboardingPage(
       heading1: 'Sculpting',
