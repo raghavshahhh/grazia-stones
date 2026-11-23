@@ -103,3 +103,15 @@ List<Stone> relatedStones(Stone stone, List<Stone> all, {int limit = 6}) {
   final seen = <String>{};
   return sameCollection.followedBy(sameCategory).where((s) => seen.add(s.id)).take(limit).toList();
 }
+
+/// Shown under every AI render (client feedback: pieces looked bigger than real).
+const aiPreviewDisclaimer = 'AI preview. Actual size and look may vary. Use AR view for real scale.';
+
+/// The optional wall size the user typed, as the AI endpoint expects it, or null when either
+/// field is empty or not a positive number ("12", "12.5", "12,5").
+Map<String, Object>? wallSizePayload(String width, String height, String unit) {
+  double? parse(String v) => double.tryParse(v.trim().replaceAll(',', '.'));
+  final w = parse(width), h = parse(height);
+  if (w == null || h == null || w <= 0 || h <= 0) return null;
+  return {'width': w, 'height': h, 'unit': unit == 'm' ? 'm' : 'ft'};
+}
