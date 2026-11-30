@@ -32,13 +32,24 @@ class CatalogueSpecs {
     final c = collection.toLowerCase();
     if (c.contains('exclusive')) return _exclusive[name.trim().toLowerCase()];
     if (c.contains('premium surface') || c.contains('premium 3d')) return _surface3d[name.trim().toLowerCase()];
-    return _series[_norm(collection)];
+    if (c.contains('grazia gold')) return _goldPanel;
+    final s = _series[_norm(collection)];
+    // Since 30 Nov 2026 each design code is its own product with its own swatch photo (same 460x260 swatch format
+    // the patch heights were measured on). A series-wide bundled texture would draw every design as the same stone.
+    if (s != null && s.arTexture != null && _norm(name) != _norm(collection)) {
+      return CatalogueSpec(size: s.size, thickness: s.thickness, sqftPerBox: s.sqftPerBox, piecesPerBox: s.piecesPerBox,
+          renderType: s.renderType);
+    }
+    return s;
   }
 
   /// Every bundled clean AR texture named in the specs (used by tests to check the files exist).
   static Iterable<String> get bundledTextures => [
         ..._series.values, ..._surface3d.values, ..._exclusive.values,
       ].map((s) => s.arTexture).whereType<String>();
+
+  /// Grazia Gold panels are one-piece wall art, mostly 2400 mm tall (PDF); the photo is the whole panel.
+  static const _goldPanel = CatalogueSpec(patchHeightM: 2.4, trimFraction: 0.0, renderType: 'artwork');
 
   static const _series = <String, CatalogueSpec>{
     'alpine': CatalogueSpec(size: '640 × 290 mm', thickness: '20 mm', sqftPerBox: 8.52, patchHeightM: 0.9, renderType: 'module', patchMeasured: false, arTexture: null), // 1.jpg 259x458: no tile joint visible, ESTIMATE

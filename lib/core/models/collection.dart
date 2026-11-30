@@ -116,6 +116,8 @@ extension CollectionBannerExtension on Collection {
     if (n.contains('sierra')) return 'Multi-Piece × 35mm';
     if (n.contains('tivoli')) return '600 × 150 × 30mm';
     if (n.contains('fossil')) return 'Multi-Piece × 50mm';
+    if (n.contains('grazia gold')) return 'Panel size varies by design';
+    if (n.contains('designer signature')) return 'Pattern size varies by design';
     // Ranges below are from the client's PDFs (22 surface designs / 39 patina designs).
     if (n.contains('premium surface')) return 'Tile size varies by design';
     if (n.contains('exclusive')) return 'Panel size varies by design';
@@ -159,6 +161,7 @@ extension CollectionBannerExtension on Collection {
     if (n.contains('sierra')) return '6.50 Sqft / Box';
     if (n.contains('tivoli')) return '7.42 Sqft / Box';
     if (n.contains('fossil')) return '5.50 Sqft / Box';
+    if (n.contains('grazia gold') || n.contains('designer signature')) return ''; // these PDFs give no box coverage
     if (n.contains('premium surface')) return '4-13 Sqft / Box';
     if (n.contains('exclusive')) return ''; // the Patina PDF gives no box coverage
     if (n.contains('verona') || n.contains('athena') || n.contains('designer')) return '12.00 Sqft / Box';
@@ -175,6 +178,8 @@ extension CollectionBannerExtension on Collection {
     if (n.contains('classic') || n.contains('venetian') || n.contains('venecia') || n.contains('florentine') || n.contains('flora') || n.contains('hexa') || n.contains('egyptian') || n.contains('alpine')) return '20 mm';
     if (n.contains('veines') || n.contains('travertino') || n.contains('tarnished') || n.contains('colonial') || n.contains('foliage') || n.contains('modena') || n.contains('cave')) return '15 mm';
     if (n.contains('rustic')) return '10 mm';
+    if (n.contains('grazia gold')) return '15-75 mm';
+    if (n.contains('designer signature')) return 'Varies by design';
     if (n.contains('premium surface')) return '25-70 mm';
     if (n.contains('exclusive')) return '15-35 mm';
     return '20-30 mm';
@@ -182,6 +187,8 @@ extension CollectionBannerExtension on Collection {
 
   String get categoryType {
     final n = name.toLowerCase();
+    if (n.contains('grazia gold')) return 'Stone Wall Art';
+    if (n.contains('designer signature')) return 'Stone Flooring';
     if (n.contains('brick')) return 'Authentic Brick Series';
     if (n.contains('3d') || n.contains('florentine') || n.contains('hexa') || n.contains('cave') || n.contains('flora') || n.contains('foliage') || n.contains('vine') || n.contains('weave') || n.contains('alpine') || n.contains('modena') || n.contains('verona') || n.contains('athena')) return 'Designer 3D Stones';
     return 'Cultured Stone Series';
@@ -190,21 +197,25 @@ extension CollectionBannerExtension on Collection {
 
 
 
-/// Client catalogue structure (Grazia hand-written lists, 1 Oct 2026).
-/// Group chip labels, in the order the client wants them shown.
+/// Client catalogue structure (Grazia hand-written lists, 1 Oct 2026; Grazia Gold on top and the
+/// Designer Signature flooring PDF added 30 Nov 2026). Group chip labels, in the order the client wants them shown.
 class CatalogueGroups {
+  static const graziaGold = 'Grazia Gold';
   static const exclusivePatina = 'Exclusive Patina';
   static const premiumCnc = 'Premium CNC';
   static const premium3d = 'Premium 3D Surface';
   static const designSurface = 'Design Surface';
   static const brick = 'Brick Series';
   static const ledge = 'Ledge Series';
+  static const designerSignature = 'Designer Signature';
 
-  static const all = [exclusivePatina, premiumCnc, premium3d, designSurface, brick, ledge];
+  static const all = [graziaGold, exclusivePatina, premiumCnc, premium3d, designSurface, brick, ledge, designerSignature];
 
   /// Box title exactly as the client wrote it on the collections page list.
   static String boxTitle(String group) => switch (group) {
-        exclusivePatina => 'Exclusive Patina Series',
+        graziaGold => 'Grazia Gold Collection',
+        exclusivePatina => 'Exclusive Patina Collection',
+        designerSignature => 'Designer Signature Collection',
         premiumCnc => 'Premium CNC Collection',
         premium3d => 'Premium 3D Surface Collection',
         designSurface => 'Design Surface Collection',
@@ -215,7 +226,8 @@ class CatalogueGroups {
 // key = normalized DB name (without "series"/"collection"/"ledge"), then the
 // client's exact title and group. List order = the client's display order.
 const _kCatalogue = <(String, String, String)>[
-  ('exclusive', 'Exclusive Patina Series', CatalogueGroups.exclusivePatina),
+  ('grazia gold', 'Grazia Gold Collection', CatalogueGroups.graziaGold),
+  ('exclusive', 'Exclusive Patina Collection', CatalogueGroups.exclusivePatina),
   ('florentine', 'Florentine Series', CatalogueGroups.premiumCnc),
   ('foliage', 'Foliage Series', CatalogueGroups.premiumCnc),
   ('flora', 'Flora Series', CatalogueGroups.premiumCnc),
@@ -250,6 +262,7 @@ const _kCatalogue = <(String, String, String)>[
   ('venetian', 'Venecia Ledge Series', CatalogueGroups.ledge),
   ('andorra', 'Andora Ledge Series', CatalogueGroups.ledge),
   ('european stack', 'European Stack Series', CatalogueGroups.ledge),
+  ('designer signature', 'Designer Signature Collection', CatalogueGroups.designerSignature),
 ];
 
 int _catalogueIndexForName(String name) {

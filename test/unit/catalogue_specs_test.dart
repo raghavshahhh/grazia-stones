@@ -67,4 +67,17 @@ void main() {
       expect(Stone.fromMap({'name': 'y', 'thickness': rustic}).thicknessMm, 10);
     });
   });
+
+  test('each Egyptian design code uses its own photo, not the series-wide bundled texture', () {
+    expect(CatalogueSpecs.forStone('Egyptian Series', 'Egyptian Series')?.arTexture, isNotNull);
+    final design = CatalogueSpecs.forStone('Egyptian Series', 'EGYPTION 24');
+    expect(design?.arTexture, isNull);
+    expect(design?.size, '600 × 100 mm');
+  });
+
+  test('Grazia Gold panels are artwork at panel height', () {
+    final g = CatalogueSpecs.forStone('Grazia Gold Collection', 'Sylvan Reverie');
+    expect(g?.renderType, 'artwork');
+    expect(g?.patchHeightM, 2.4);
+  });
 }

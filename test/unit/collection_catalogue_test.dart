@@ -37,7 +37,9 @@ void main() {
     expect(_c('Travertine Series').displayName, 'Travertino Series');
     expect(_c('Sleepwood Series').displayName, 'Sleeper Wood Series');
     expect(_c('Tevoli Series').displayName, 'Tivoli Series');
-    expect(_c('Exclusive Collection').displayName, 'Exclusive Patina Series');
+    expect(_c('Exclusive Collection').displayName, 'Exclusive Patina Collection');
+    expect(_c('Grazia Gold Collection').catalogueGroup, CatalogueGroups.graziaGold);
+    expect(_c('Designer Signature Collection').catalogueGroup, CatalogueGroups.designerSignature);
     expect(_c('Premium Surface Collection').catalogueGroup, CatalogueGroups.premium3d);
     expect(_c('Vantage Series').catalogueGroup, CatalogueGroups.ledge);
     expect(_c('Flora Series').catalogueGroup, CatalogueGroups.premiumCnc);
@@ -51,12 +53,14 @@ void main() {
 
   test('collections page boxes use the client titles, in the client order', () {
     expect(CatalogueGroups.all.map(CatalogueGroups.boxTitle).toList(), [
-      'Exclusive Patina Series',
+      'Grazia Gold Collection',
+      'Exclusive Patina Collection',
       'Premium CNC Collection',
       'Premium 3D Surface Collection',
       'Design Surface Collection',
       'Brick Series',
       'Ledge Series',
+      'Designer Signature Collection',
     ]);
   });
 }
