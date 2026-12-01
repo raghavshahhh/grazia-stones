@@ -270,10 +270,11 @@ class CollectionDetailScreen extends ConsumerWidget {
                   final collapsed = Curves.easeIn.transform(((t - 0.55) / 0.45).clamp(0.0, 1.0));
                   return Text(
                     collection.displayName,
-                    maxLines: 1,
+                    maxLines: 2, // "Designer Signature Collection" was cut to "Colle..."
                     overflow: TextOverflow.ellipsis,
                     style: GoogleFonts.playfairDisplay(
-                      fontSize: 19,
+                      fontSize: 17,
+                      height: 1.15,
                       fontWeight: FontWeight.w800,
                       color: Color.lerp(Colors.white, palette.textPrimary, collapsed),
                       shadows: [
@@ -489,7 +490,7 @@ class CollectionDetailScreen extends ConsumerWidget {
                 (context, index) {
                   final stone = stones[index];
                   // Cards rise in as they arrive; the delay cycles so deep rows never wait long.
-                  return FadeInStagger(index: index % 6, child: _CollectionStoneCard(stone: stone, palette: palette));
+                  return FadeInStagger(index: index % 6, child: _CollectionStoneCard(stone: stone, palette: palette, fallbackLabel: collection.categoryType));
                 },
                 childCount: stones.length,
               ),
@@ -557,8 +558,9 @@ class CollectionDetailScreen extends ConsumerWidget {
 class _CollectionStoneCard extends ConsumerWidget {
   final Stone stone;
   final LuxuryPalette palette;
+  final String fallbackLabel; // collection type, e.g. Stone Wall Art / Stone Flooring
 
-  const _CollectionStoneCard({required this.stone, required this.palette});
+  const _CollectionStoneCard({required this.stone, required this.palette, required this.fallbackLabel});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -714,7 +716,7 @@ class _CollectionStoneCard extends ConsumerWidget {
                     ),
                     const SizedBox(height: 2),
                     Text(
-                      stone.finish.isNotEmpty ? stone.finish : 'Natural Architectural',
+                      stone.finish.isNotEmpty ? stone.finish : fallbackLabel,
                       style: GoogleFonts.inter(
                         fontSize: 10.5,
                         color: palette.textSecondary,

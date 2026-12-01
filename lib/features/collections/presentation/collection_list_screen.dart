@@ -33,6 +33,19 @@ class _CollectionListScreenState extends ConsumerState<CollectionListScreen> {
   final ScrollController _scrollController = ScrollController();
 
   final List<String> _categories = ['All', ...CatalogueGroups.all];
+  late final Map<String, GlobalKey> _chipKeys = {for (final c in _categories) c: GlobalKey()};
+
+  /// Select a chip (or a group box), keep the selected chip on screen and go back to the top.
+  void _select(String cat) {
+    setState(() => _selectedCategory = cat);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final chip = _chipKeys[cat]?.currentContext;
+      if (chip != null) Scrollable.ensureVisible(chip, alignment: 0.5, duration: const Duration(milliseconds: 250));
+      if (_scrollController.hasClients) {
+        _scrollController.animateTo(0, duration: const Duration(milliseconds: 250), curve: Curves.easeOut);
+      }
+    });
+  }
 
   @override
   void dispose() {
@@ -45,8 +58,16 @@ class _CollectionListScreenState extends ConsumerState<CollectionListScreen> {
   Widget build(BuildContext context) {
     final palette = ref.watch(themePaletteProvider);
     final collectionsAsync = ref.watch(collectionsProvider);
+    final listedCount = collectionsAsync.valueOrNull?.where((c) => c.isListed).length;
+    final inGroup = _selectedCategory != 'All';
 
-    return Scaffold(
+    // Inside a group (Premium CNC, Ledge...) back returns to the six boxes, not out of the tab.
+    return PopScope(
+      canPop: !inGroup,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop && inGroup) _select('All');
+      },
+      child: Scaffold(
       backgroundColor: palette.background,
       body: CustomScrollView(
         controller: _scrollController,
@@ -62,6 +83,13 @@ class _CollectionListScreenState extends ConsumerState<CollectionListScreen> {
             scrolledUnderElevation: 2,
             shadowColor: Colors.black.withValues(alpha: 0.08),
             automaticallyImplyLeading: false,
+            leading: inGroup
+                ? IconButton(
+                    tooltip: 'All collections',
+                    onPressed: () => _select('All'),
+                    icon: Icon(Icons.arrow_back_ios_new_rounded, color: palette.textPrimary, size: 18),
+                  )
+                : null,
             actions: [
               Padding(
                 padding: const EdgeInsets.only(right: 16),
@@ -109,23 +137,16 @@ class _CollectionListScreenState extends ConsumerState<CollectionListScreen> {
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
                                   Text(
-                                    'Collections',
+                                    inGroup ? CatalogueGroups.boxTitle(_selectedCategory) : 'Collections',
                                     style: GoogleFonts.playfairDisplay(
-                                      fontSize: 30,
+                                      fontSize: inGroup ? 24 : 30,
                                       fontWeight: FontWeight.w700,
                                       color: palette.textPrimary,
                                     ),
                                   ),
                                   const SizedBox(height: 4),
                                   Text(
-                                    collectionsAsync.when(
-                                      data: (c) {
-                                        final listed = c.where((x) => x.isListed).length;
-                                        return '${listed == 0 ? c.length : listed} Authentic Cultured Series';
-                                      },
-                                      loading: () => 'Loading...',
-                                      error: (_, _) => '',
-                                    ),
+                                    listedCount == null ? 'Loading...' : '$listedCount Collections & Series',
                                     style: GoogleFonts.inter(
                                       fontSize: 12,
                                       fontWeight: FontWeight.w600,
@@ -181,7 +202,7 @@ class _CollectionListScreenState extends ConsumerState<CollectionListScreen> {
                   onChanged: (val) => setState(() => _searchQuery = val.trim().toLowerCase()),
                   style: GoogleFonts.inter(fontSize: 14, color: palette.textPrimary),
                   decoration: InputDecoration(
-                    hintText: 'Search 35 collections (e.g. Mountain, Rustic, Hexa)...',
+                    hintText: 'Search ${listedCount ?? ''} collections (e.g. Mountain, Rustic, Hexa)...',
                     hintStyle: GoogleFonts.inter(fontSize: 13, color: palette.textTertiary),
                     prefixIcon: Icon(Icons.search_rounded, color: palette.primary, size: 20),
                     suffixIcon: _searchQuery.isNotEmpty
@@ -214,11 +235,12 @@ class _CollectionListScreenState extends ConsumerState<CollectionListScreen> {
                   final cat = _categories[i];
                   final isSelected = _selectedCategory == cat;
                   return Padding(
+                    key: _chipKeys[cat],
                     padding: const EdgeInsets.only(right: 8),
                     child: GestureDetector(
                       onTap: () {
                         HapticFeedback.selectionClick();
-                        setState(() => _selectedCategory = cat);
+                        _select(cat);
                       },
                       child: AnimatedContainer(
                         duration: const Duration(milliseconds: 200),
@@ -336,7 +358,7 @@ class _CollectionListScreenState extends ConsumerState<CollectionListScreen> {
                             group: group,
                             members: members,
                             palette: palette,
-                            onOpenGroup: () => setState(() => _selectedCategory = group),
+                            onOpenGroup: () => _select(group),
                           ),
                         );
                       },
@@ -393,6 +415,7 @@ class _CollectionListScreenState extends ConsumerState<CollectionListScreen> {
           ),
         ],
       ),
+      ),
     );
   }
 }
@@ -416,7 +439,7 @@ class _GroupBox extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final single = members.length == 1;
-    final image = members.first.effectiveBannerImage;
+    final image = members.first.cardImage;
     final designs = members.fold<int>(0, (sum, c) => sum + c.stoneCount);
     final subtitle = single
         ? '$designs authentic designs'
@@ -576,7 +599,7 @@ class _CollectionCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final image = collection.effectiveBannerImage;
+    final image = collection.cardImage;
 
     return Container(
       margin: const EdgeInsets.only(bottom: 16),

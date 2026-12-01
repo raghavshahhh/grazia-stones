@@ -80,6 +80,11 @@ extension CollectionBannerExtension on Collection {
     return 'assets/images/collections/grande_ledge_series.jpeg';
   }
 
+  /// Wide list cards: the stone texture photo from the DB. The bundled series banners are
+  /// tall room scenes (grey door on the left) that look half-empty when cropped to a wide card.
+  String get cardImage =>
+      imageUrl != null && imageUrl!.startsWith('http') ? imageUrl! : effectiveBannerImage;
+
   String get dimensionSpec {
     final n = name.toLowerCase();
     if (n.contains('grande')) return '490/290/195/100 × 100 × 35mm';
@@ -189,6 +194,8 @@ extension CollectionBannerExtension on Collection {
     final n = name.toLowerCase();
     if (n.contains('grazia gold')) return 'Stone Wall Art';
     if (n.contains('designer signature')) return 'Stone Flooring';
+    if (n.contains('exclusive')) return 'Metallic & Composite Stone';
+    if (n.contains('premium surface')) return 'Premium 3D Surface';
     if (n.contains('brick')) return 'Authentic Brick Series';
     if (n.contains('3d') || n.contains('florentine') || n.contains('hexa') || n.contains('cave') || n.contains('flora') || n.contains('foliage') || n.contains('vine') || n.contains('weave') || n.contains('alpine') || n.contains('modena') || n.contains('verona') || n.contains('athena')) return 'Designer 3D Stones';
     return 'Cultured Stone Series';

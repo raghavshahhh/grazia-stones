@@ -12,8 +12,9 @@ final dealerRepositoryProvider = Provider<DealerRepository>((_) => DealerReposit
 /// Fetches all active stones from Supabase.
 final allStonesProvider = FutureProvider<List<Stone>>((ref) async {
   final repo = ref.watch(stoneRepositoryProvider);
-  // Whole active catalogue (~95): deep links like /live-ai?stoneId=ATHENA must be able to find any stone
-  return repo.getStones(limit: 200);
+  // Whole active catalogue (321 on 1 Dec 2026): collection screens filter this list, so a cap
+  // below the catalogue size silently empties collections. 1000 = PostgREST max-rows.
+  return repo.getStones(limit: 1000);
 });
 
 /// Fetches all active collections.

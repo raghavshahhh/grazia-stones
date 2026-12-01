@@ -136,7 +136,7 @@ class StoneRepository {
         final from = (page - 1) * limit;
         final to = from + limit - 1;
         final data = await query
-            .order(sortBy ?? 'sort_order', ascending: sortOrder == 'asc')
+            .order(sortBy ?? 'sort_order', ascending: (sortOrder ?? 'asc') == 'asc') // catalogue order 01, 02, ...
             .range(from, to);
         if (data.isNotEmpty) {
           await _cache.set(_cacheNamespace, cacheKey, data);
@@ -347,6 +347,7 @@ class StoneRepository {
             .from('collections')
             .select('*, stones(count)')
             .eq('active', true)
+            .eq('stones.active', true) // count only designs the detail screen can show
             .order('sort_order');
             
         final processed = data.map((j) {
