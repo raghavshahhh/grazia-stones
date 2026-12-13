@@ -59,11 +59,10 @@ class _TileTextureWallState extends State<TileTextureWall> {
 
   void _resolve() {
     _stream?.removeListener(_listener);
+    // Drop the previous stone's texture: it must not stay on the wall under the next product's name.
+    _image = null;
     final url = widget.imageUrl;
-    if (url == null || url.isEmpty) {
-      _image = null;
-      return;
-    }
+    if (url == null || url.isEmpty) return;
     final provider = url.startsWith('http')
         ? ResizeImage(CachedNetworkImageProvider(url), width: 1024, allowUpscaling: false)
         : ResizeImage(AssetImage(url), width: 1024, allowUpscaling: false) as ImageProvider;

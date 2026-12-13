@@ -33,9 +33,9 @@ class StoneRepository {
     // Only 30 of 95 live rows carry length/width and 54 carry coverage; the client's catalogue PDFs
     // fill the rest, so the visualizer no longer invents a 1.6 x 0.8 ft tile and a "490 x 100 mm" badge.
     final spec = CatalogueSpecs.forStone(collectionName ?? '', (row['name'] ?? '').toString());
-    final specSize = spec?.size == null ? null : RegExp(r'(\d+)\s*[×x]\s*(\d+)').firstMatch(spec!.size!);
-    final lengthMm = lengthCm != null ? (lengthCm * 10).round() : int.tryParse(specSize?.group(1) ?? '');
-    final widthMm = widthCm != null ? (widthCm * 10).round() : int.tryParse(specSize?.group(2) ?? '');
+    final specSize = parseSpecSizeMm(spec?.size);
+    final lengthMm = lengthCm != null ? (lengthCm * 10).round() : specSize?.$1;
+    final widthMm = widthCm != null ? (widthCm * 10).round() : specSize?.$2;
 
     return Stone(
       id: row['id']?.toString() ?? '',
@@ -600,4 +600,12 @@ class StoneRepository {
       rethrow;
     }
   }
+}
+
+/// 'A × B mm' from the catalogue specs -> (A, B) rounded mm. Decimals count: '1066.8 × 381 mm' used to read as 8 × 381
+/// (2-Barcode, Archo, Kite, Ferro, Mobis got a tiny size in AI Studio and a huge tile count in the 3D Wall).
+(int, int)? parseSpecSizeMm(String? size) {
+  final m = size == null ? null : RegExp(r'(\d+(?:\.\d+)?)\s*[×x]\s*(\d+(?:\.\d+)?)').firstMatch(size);
+  if (m == null) return null;
+  return (double.parse(m.group(1)!).round(), double.parse(m.group(2)!).round());
 }
