@@ -34,8 +34,11 @@ b. OPEN, data: no size sent, so the model guesses scale: all Grazia Gold, all De
 - iOS: patch height is set before the async texture decode -> previous stone drawn at the next stone's scale on fast swipes.
 - Scale: Egyptian, Fossile Rock, Lakhori and Designer Signature fall back to the 0.9 m default (1.5-3x too big);
   Exclusive/Designers Choice all use an estimated 0.6 m.
-Not fixed yet: native changes need on-device testing (Monday). Proposed: cache + downscale to 1024-2048 px off the main thread,
-error chip with retry, set scale together with the texture.
+FIXED (commit after fba14c7): cached download + one retry + 'Could not load this design / Retry' toast; iOS scale and texture
+now change together. Live photos are small (sampled 7-360 KB per collection), so size is not the main load problem.
+OPEN: Android setTexture still decodes + SeamlessTile on the main thread (test on a device before moving it);
+per-design scale for Egyptian / Fossile Rock / Lakhori / Signature not changed: the 0.31-0.6 m values were measured on the
+bundled crops, not on the per-design photos, so copying them would be a guess. Measure on device.
 
 ## 6. 3D Wall Visualizer (client wrote only "issue")
 a. Stones without a size get invented defaults (490×100×35 mm badge, 1.6×0.8 ft grid, aspect 2.0): Grazia Gold, Designer Signature,
