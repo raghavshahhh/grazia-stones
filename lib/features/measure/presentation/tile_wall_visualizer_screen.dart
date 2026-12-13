@@ -326,7 +326,7 @@ class _TileWallVisualizerScreenState
       } else {
         columns = (widthFt / 1.6).ceil().clamp(2, 20);
         rows = (heightFt / 0.8).ceil().clamp(2, 25);
-        totalTiles = (grossAreaSqFt / 8.0).ceil();
+        totalTiles = null; // no catalogue size: the PDF says 'Custom Sizing' instead of an invented piece count
       }
     }
 
@@ -826,13 +826,18 @@ class _TileWallVisualizerScreenState
     );
   }
 
+  /// Real catalogue size, or 'Size on request': Grazia Gold, Designer Signature and a few others have no size, and the
+  /// old 490×100×35 mm default showed a made-up spec for them.
+  static String _sizeLabel(Stone? stone) {
+    final len = stone?.lengthCm, wid = stone?.widthCm;
+    if (len == null || wid == null || len <= 0 || wid <= 0) return 'Size on request';
+    final thk = stone!.thicknessMm;
+    return '${(len * 10).round()}×${(wid * 10).round()}${thk != null ? '×${thk.round()}' : ''} mm';
+  }
+
   String _getFormattedStoneSpecs(Stone? stone, int columns, int rows) {
     if (stone == null) return '$columns cols × $rows rows';
-    final lenMm = stone.lengthCm != null ? (stone.lengthCm! * 10).round() : 490;
-    final widMm = stone.widthCm != null ? (stone.widthCm! * 10).round() : 100;
-    final thkMm = stone.thicknessMm != null ? stone.thicknessMm!.round() : 35;
-
-    return '$lenMm×$widMm×$thkMm mm • $columns cols × $rows rows (${columns * rows} pcs)';
+    return '${_sizeLabel(stone)} • $columns cols × $rows rows (${columns * rows} pcs)';
   }
 
   Widget _buildDimensionControls(dynamic palette, bool isDark) {
@@ -1765,11 +1770,6 @@ class _TileWallVisualizerScreenState
     int rows,
   ) {
     final stone = _selectedStone;
-    final lenMm = stone?.lengthCm != null
-        ? (stone!.lengthCm! * 10).round()
-        : 490;
-    final widMm = stone?.widthCm != null ? (stone!.widthCm! * 10).round() : 100;
-    final thkMm = stone?.thicknessMm != null ? stone!.thicknessMm!.round() : 35;
 
     final patternName = _layoutPattern == 'brick'
         ? 'Running Bond'
@@ -1806,7 +1806,7 @@ class _TileWallVisualizerScreenState
             const SizedBox(width: 4),
             Flexible(
               child: Text(
-                '$lenMm×$widMm×$thkMm mm • $columns×$rows ($patternName)',
+                '${_sizeLabel(stone)} • $columns×$rows ($patternName)',
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: GoogleFonts.inter(
