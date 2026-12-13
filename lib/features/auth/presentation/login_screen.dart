@@ -15,6 +15,7 @@ import 'package:grazia_stones/shared/theme/theme_provider.dart';
 import 'package:grazia_stones/shared/widgets/grazia_text_field.dart';
 import 'package:grazia_stones/shared/widgets/grazia_button.dart';
 import 'package:grazia_stones/core/di.dart';
+import 'package:grazia_stones/config/router.dart' show guestModeProvider;
 import 'package:grazia_stones/core/utils/user_friendly_error.dart';
 import 'package:grazia_stones/core/services/storage_service.dart';
 import 'package:grazia_stones/shared/widgets/grazia_logo.dart';
@@ -205,6 +206,14 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
     'Google',
     ref.read(authRiverpodProvider.notifier).signInWithGoogle,
   );
+  /// Browse signed out. Account-only screens (cart, orders, saved designs, AI renders) still bring the user back here.
+  void _continueAsGuest() {
+    HapticFeedback.selectionClick();
+    unawaited(StorageService.instance.saveGuestMode(true));
+    ref.read(guestModeProvider.notifier).state = true;
+    context.go('/home');
+  }
+
   Future<void> _signInWithApple() => _socialSignIn(
     'Apple',
     ref.read(authRiverpodProvider.notifier).signInWithApple,
@@ -626,6 +635,23 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
                             ),
                           ),
                         ],
+                        const SizedBox(height: 14),
+                        // Client request (Dec 2026): browse without an account; email/Google stays optional.
+                        Center(
+                          child: TextButton(
+                            onPressed: _isLoading ? null : _continueAsGuest,
+                            child: Text(
+                              'Continue as guest',
+                              style: GoogleFonts.inter(
+                                fontSize: 14,
+                                fontWeight: FontWeight.w600,
+                                color: Colors.white.withValues(alpha: 0.85),
+                                decoration: TextDecoration.underline,
+                                decorationColor: Colors.white.withValues(alpha: 0.5),
+                              ),
+                            ),
+                          ),
+                        ),
                       ],
 
                       const SizedBox(height: 28),

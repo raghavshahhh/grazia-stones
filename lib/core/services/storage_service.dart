@@ -92,6 +92,10 @@ class StorageService {
   Future<void> saveThemeMode(bool isDark) => _appBox.put('theme_mode_v4', isDark);
   bool getThemeMode() => _appBox.get('theme_mode_v4', defaultValue: false);
 
+  /// "Continue as guest" on Login: browse without an account (account-only screens still ask to sign in).
+  Future<void> saveGuestMode(bool guest) => _appBox.put('guest_mode', guest);
+  bool getGuestMode() => _appBox.get('guest_mode', defaultValue: false);
+
   Future<void> saveOnboardingCompleted(bool completed) => _appBox.put('onboarding_completed', completed);
   bool getOnboardingCompleted() => _appBox.get('onboarding_completed', defaultValue: false);
 

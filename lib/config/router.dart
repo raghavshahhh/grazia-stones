@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart' show defaultTargetPlatform, TargetPlatform;
 import '../core/services/billing_service.dart';
+import '../core/services/storage_service.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -263,8 +264,25 @@ class _ShellWithNavState extends ConsumerState<_ShellWithNav> {
 class _AuthRefreshNotifier extends ChangeNotifier {
   _AuthRefreshNotifier(Ref ref) {
     ref.listen(authRiverpodProvider, (_, _) => notifyListeners());
+    ref.listen(guestModeProvider, (_, _) => notifyListeners());
   }
 }
+
+/// Signed-out browsing chosen on Login ("Continue as guest"), kept across launches.
+final guestModeProvider = StateProvider<bool>((ref) {
+  try {
+    return StorageService.instance.getGuestMode();
+  } catch (_) {
+    return false; // storage not opened yet (tests)
+  }
+});
+
+/// First path segments that need an account even for a guest: orders, money, saved data and paid AI renders.
+const _accountSections = {
+  'admin', 'cart', 'checkout', 'orders', 'addresses', 'edit-profile', 'delete-account', 'saved-designs', 'wishlist',
+  'quotes', 'samples', 'sample-order', 'ai-jobs', 'ai-viz', 'ai-visualization', 'ai-studio', 'aarna-ai', 'ai-chat',
+  'dealer', 'pro', 'custom-design', 'customize-design',
+};
 
 /// Admin gate plus the way back out of it. A cold-start deep link to /admin runs [redirect] before the
 /// Supabase session is restored, so it lands on /login?redirect=/admin. When the restore finishes,
@@ -276,8 +294,9 @@ const _publicPaths = {
 };
 
 @visibleForTesting
-String? authRedirect(Uri uri, {required bool isLoggedIn, required bool isAdmin}) {
-  if (!isLoggedIn && !_publicPaths.contains(uri.path)) {
+String? authRedirect(Uri uri, {required bool isLoggedIn, required bool isAdmin, bool isGuest = false}) {
+  final guestOk = isGuest && !_accountSections.contains(uri.pathSegments.isEmpty ? '' : uri.pathSegments.first);
+  if (!isLoggedIn && !guestOk && !_publicPaths.contains(uri.path)) {
     return '/login?redirect=${Uri.encodeComponent(uri.toString())}';
   }
   if (uri.path.startsWith('/admin')) {
@@ -308,7 +327,8 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       final authState = ref.read(authRiverpodProvider);
       // A recovery link signs the user in with a one-time session: send them to set a new password first.
       if (authState.isPasswordRecovery && state.uri.path != '/reset-password') return '/reset-password';
-      return authRedirect(state.uri, isLoggedIn: authState.isLoggedIn, isAdmin: authState.isAdmin);
+      return authRedirect(state.uri,
+          isLoggedIn: authState.isLoggedIn, isAdmin: authState.isAdmin, isGuest: ref.read(guestModeProvider));
     },
     errorPageBuilder: (context, state) =>
         _fadePage(NotFoundScreen(uri: state.uri.toString()), state),

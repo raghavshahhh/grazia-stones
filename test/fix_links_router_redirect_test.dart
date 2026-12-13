@@ -34,4 +34,14 @@ void main() {
       expect(r(open), isNull, reason: open);
     }
   });
+
+  test('a guest browses everything except account sections', () {
+    String? g(String loc) => authRedirect(Uri.parse(loc), isLoggedIn: false, isAdmin: false, isGuest: true);
+    for (final open in ['/home', '/collections', '/collections/abc', '/stone/x', '/live-ai', '/measure', '/search', '/profile', '/dealers']) {
+      expect(g(open), isNull, reason: open);
+    }
+    for (final locked in ['/cart', '/checkout', '/orders', '/wishlist', '/saved-designs', '/ai-viz', '/aarna-ai', '/admin/orders', '/dealer']) {
+      expect(g(locked), startsWith('/login?redirect='), reason: locked);
+    }
+  });
 }
