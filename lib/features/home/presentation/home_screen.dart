@@ -1069,43 +1069,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
 
         const SizedBox(height: 16),
 
-        // ── Asian Paints Style Horizontal Quick Exploration Strips ──
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16),
-          child: Row(
-            children: [
-              Expanded(
-                child: _buildEditorialHorizontalStrip(
-                  tag: 'Grazia Catalogue',
-                  title: 'Colours, Ledges\n& 3D Textures',
-                  accentColor: isDark ? const Color(0xFF231E17) : const Color(0xFFF6F0E4),
-                  textColor: palette.textPrimary,
-                  tagColor: goldAccent,
-                  icon: Icons.menu_book_rounded,
-                  onTap: () {
-                    HapticFeedback.lightImpact();
-                    context.push('/catalogue');
-                  },
-                ),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: _buildEditorialHorizontalStrip(
-                  tag: 'Private Walkthrough',
-                  title: 'Kanpur Experience\nCenter Visit',
-                  accentColor: isDark ? const Color(0xFF22201D) : const Color(0xFFEFE9DC),
-                  textColor: palette.textPrimary,
-                  tagColor: goldAccent,
-                  icon: Icons.storefront_rounded,
-                  onTap: () {
-                    HapticFeedback.lightImpact();
-                    _launchUrl('https://maps.google.com/?q=Fazalganj+Kanpur+123/477+Kalpi+Road');
-                  },
-                ),
-              ),
-            ],
-          ),
-        ),
+        // Catalogue + walkthrough strips removed at the client's request (Dec 2026).
 
         const SizedBox(height: 20),
 
@@ -1216,67 +1180,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               ),
             ],
           ),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildEditorialHorizontalStrip({
-    required String tag,
-    required String title,
-    required Color accentColor,
-    required Color textColor,
-    required Color tagColor,
-    required IconData icon,
-    required VoidCallback onTap,
-  }) {
-    return ApplePressable(
-      onTap: onTap,
-      child: Container(
-        height: 100,
-        padding: const EdgeInsets.all(12),
-        decoration: BoxDecoration(
-          color: accentColor,
-          borderRadius: BorderRadius.circular(16),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withValues(alpha: 0.04),
-              blurRadius: 10,
-              offset: const Offset(0, 3),
-            ),
-          ],
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Text(
-                  tag,
-                  style: GoogleFonts.inter(
-                    fontSize: 9.5,
-                    fontWeight: FontWeight.w700,
-                    color: tagColor,
-                    letterSpacing: 0.4,
-                  ),
-                ),
-                Icon(icon, size: 16, color: tagColor),
-              ],
-            ),
-            Text(
-              title,
-              style: GoogleFonts.playfairDisplay(
-                fontSize: 13.5,
-                fontWeight: FontWeight.w700,
-                color: textColor,
-                height: 1.2,
-              ),
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-            ),
-          ],
         ),
       ),
     );
