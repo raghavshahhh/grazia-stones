@@ -2,7 +2,7 @@ import 'dart:convert';
 
 import 'package:crypto/crypto.dart';
 import 'package:flutter/services.dart' show PlatformException;
-import 'package:flutter/foundation.dart' show defaultTargetPlatform, kIsWeb, TargetPlatform;
+import 'package:flutter/foundation.dart' show debugPrint, defaultTargetPlatform, kIsWeb, TargetPlatform;
 import 'package:sign_in_with_apple/sign_in_with_apple.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 import '../config/env_config.dart';
@@ -115,11 +115,14 @@ class AuthRepository {
     final idToken = tokens.idToken;
     if (idToken == null) throw Exception('Google did not return an ID token');
 
-    final res = await _sb.signInWithIdToken(
-      OAuthProvider.google,
-      idToken,
-      accessToken: tokens.accessToken,
-    );
+    final AuthResponse res;
+    try {
+      res = await _sb.signInWithIdToken(OAuthProvider.google, idToken, accessToken: tokens.accessToken);
+    } on AuthException catch (e) {
+      // Supabase does not (yet) accept this client ID: keep users able to sign in through the browser.
+      debugPrint('[Auth] Google ID token rejected, using browser sign-in: ${e.message}');
+      return browser();
+    }
     if (res.user == null) throw Exception('Google sign-in failed');
     return _userFromSession()!;
   }
