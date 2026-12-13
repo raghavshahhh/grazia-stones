@@ -87,4 +87,11 @@ void main() {
     // each single-design-set book opens exactly one collection
     expect(catalogueBooks.first.members(all).single.name, 'Exclusive Collection');
   });
+
+  test('a collection added from admin, not in the PDFs, shows under More Collections', () {
+    final all = [_c('Grazia Gold'), _c('Marble Moonlight Range')];
+    const more = CatalogueNode(CatalogueGroups.more, groups: [CatalogueGroups.more]);
+    expect(more.members(all).map((c) => c.name), ['Marble Moonlight Range']);
+    expect(catalogueBooks[1].members(all).map((c) => c.name), ['Grazia Gold']);
+  });
 }

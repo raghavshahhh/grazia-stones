@@ -362,7 +362,11 @@ class _CollectionListScreenState extends ConsumerState<CollectionListScreen> {
               final List<CatalogueNode>? boxes = _searchQuery.isNotEmpty || nonTest.isEmpty
                   ? null
                   : _path.isEmpty
-                      ? [...catalogueBooks, for (final g in CatalogueGroups.all) CatalogueNode.forGroup(g)]
+                      ? [
+                          ...catalogueBooks,
+                          for (final g in CatalogueGroups.all) CatalogueNode.forGroup(g),
+                          const CatalogueNode(CatalogueGroups.more, groups: [CatalogueGroups.more]),
+                        ]
                       : _path.last.children.isNotEmpty
                           ? _path.last.children
                           : null;

@@ -1542,18 +1542,40 @@ class ARCoreManager private constructor(context: Context) {
         queuedTexture = Triple(imageData, patchHeightM, seamCut)
         val trim = trimFraction.coerceIn(0f, 0.45f)
         queuedTrim = trim
-        val view = sceneView ?: return
+        if (sceneView == null) return
+        // Decode, trim and seam-cut off the main thread (a 2400 px photo froze the camera feed while switching
+        // designs). Only the newest request is applied, so fast taps never land an older design last.
+        val gen = ++textureGen
+        textureWorker.execute {
+            val bitmap = try {
+                val raw = BitmapFactory.decodeByteArray(imageData, 0, imageData.size)
+                    ?: throw IllegalArgumentException("image could not be decoded")
+                // Catalogue photos have a light border/vignette that tiles into a grid of seams: trim [trim] per side
+                // (catalogue_specs; 0 for clean crops of whole modules, where a trim would break the grid repeat).
+                val tx = (raw.width * trim).toInt(); val ty = (raw.height * trim).toInt()
+                val trimmed = if (tx == 0 && ty == 0) raw
+                    else android.graphics.Bitmap.createBitmap(raw, tx, ty, raw.width - 2 * tx, raw.height - 2 * ty)
+                Log.i(TAG, "TEXTURE ${raw.width}x${raw.height} seamCut=$seamCut")
+                // Natural cultured stone: cut seamless along the mortar lines (the repeat edge disappears). Designed
+                // patterns (chevrons, stripes, medallions) are left as photographed; the cut breaks their geometry.
+                if (seamCut) SeamlessTile.make(trimmed) else trimmed
+            } catch (e: Exception) {
+                Log.e(TAG, "setTexture decode failed", e)
+                mainHandler.post { if (gen == textureGen) onError?.invoke("Failed to set texture: ${e.message}") }
+                return@execute
+            }
+            mainHandler.post {
+                val view = sceneView
+                if (gen == textureGen && view != null) applyTexture(view, bitmap, patchHeightM, trim)
+            }
+        }
+    }
+
+    private val textureWorker = java.util.concurrent.Executors.newSingleThreadExecutor()
+    private var textureGen = 0 // main thread only
+
+    private fun applyTexture(view: ARSceneView, bitmap: android.graphics.Bitmap, patchHeightM: Float?, trim: Float) {
         try {
-            val raw = BitmapFactory.decodeByteArray(imageData, 0, imageData.size) ?: return
-            // Catalogue photos have a light border/vignette that tiles into a grid of seams: trim [trim] per side
-            // (catalogue_specs; 0 for clean crops of whole modules, where a trim would break the grid repeat).
-            val tx = (raw.width * trim).toInt(); val ty = (raw.height * trim).toInt()
-            val trimmed = if (tx == 0 && ty == 0) raw
-                else android.graphics.Bitmap.createBitmap(raw, tx, ty, raw.width - 2 * tx, raw.height - 2 * ty)
-            // Natural cultured stone: cut seamless along the mortar lines (the repeat edge disappears). Designed
-            // patterns (chevrons, stripes, medallions) are left as photographed; the cut breaks their geometry.
-            val bitmap = if (seamCut) SeamlessTile.make(trimmed) else trimmed
-            Log.i(TAG, "TEXTURE ${raw.width}x${raw.height} seamCut=$seamCut")
             val texture = Texture.Builder()
                 .width(bitmap.width)
                 .height(bitmap.height)
@@ -1729,6 +1751,7 @@ class ARCoreManager private constructor(context: Context) {
     }
 
     fun clearTexture() {
+        textureGen++ // drop a decode still in flight
         pendingTexture = null
         clearPlacedWall() // the placed quad keeps its old material instance otherwise
         clearRoomWalls()

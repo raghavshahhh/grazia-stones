@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:grazia_stones/core/di.dart';
+import 'package:grazia_stones/core/models/collection.dart' show catalogueGroupForName;
 import 'package:grazia_stones/core/models/stone.dart';
 import 'package:grazia_stones/core/repositories/admin_product_repository.dart';
 import 'package:grazia_stones/core/services/supabase_service.dart';
@@ -80,7 +81,7 @@ class _AdminProductEditScreenState extends ConsumerState<AdminProductEditScreen>
       final client = SupabaseService.instance.client;
       final repo = ref.read(adminProductRepositoryProvider);
       final results = await Future.wait<dynamic>([
-        client.from('collections').select('id, name, active').order('name'),
+        client.from('collections').select('id, name, active, image_url').order('name'),
         client.from('stones').select('category, finish, material'),
         if (_isEditing) repo.getProductRow(widget.stoneId!),
       ]);
@@ -140,7 +141,7 @@ class _AdminProductEditScreenState extends ConsumerState<AdminProductEditScreen>
   }
 
   Future<void> _addPhotos() async {
-    final picked = await ImagePicker().pickMultiImage(imageQuality: 88, maxWidth: 2400);
+    final picked = await ImagePicker().pickMultiImage(imageQuality: 82, maxWidth: 1600, maxHeight: 1600); // ~200-500 KB: loads fast in lists and Live AR
     if (picked.isEmpty) return;
     final added = <_Photo>[];
     for (final x in picked) {
@@ -206,6 +207,18 @@ class _AdminProductEditScreenState extends ConsumerState<AdminProductEditScreen>
         images: images,
       );
       await repo.saveProductRow(row, stoneId: _isEditing ? widget.stoneId : null);
+
+      // A new collection made in admin has no cover photo (the app would show a Grande Ledge banner):
+      // give it this product's first photo. Catalogue collections keep their bundled banners.
+      final col = _collections.firstWhere((c) => c['id'] == _collectionId, orElse: () => const {});
+      if (images.isNotEmpty && col.isNotEmpty && catalogueGroupForName('${col['name']}') == null &&
+          !'${col['image_url'] ?? ''}'.startsWith('http')) {
+        try {
+          await repo.updateCollection(collectionId: _collectionId!, imageUrl: images.first);
+        } catch (e) {
+          debugPrint('collection cover not set: $e'); // the product is saved; the cover is cosmetic
+        }
+      }
 
       // Photos removed in this edit: delete only the ones admins uploaded (shared catalogue files stay).
       for (final url in _originalImages.where((u) => !images.contains(u) && AdminProductRepository.isAdminUpload(u))) {

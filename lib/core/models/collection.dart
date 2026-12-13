@@ -218,6 +218,9 @@ class CatalogueGroups {
 
   static const all = [graziaGold, exclusivePatina, premiumCnc, premium3d, designSurface, brick, ledge, designerSignature];
 
+  /// Collections added from the admin panel that are not in the client's PDFs yet. Not a chip, only a box.
+  static const more = 'More Collections';
+
   /// Box title exactly as the client wrote it on the collections page list.
   static String boxTitle(String group) => switch (group) {
         graziaGold => 'Grazia Gold Collection',
@@ -246,9 +249,10 @@ class CatalogueNode {
   /// Listed collections under this box: by its group order (the PDF's index), then the client's order.
   List<Collection> members(List<Collection> all) {
     final g = allGroups;
-    return all.where((c) => g.contains(c.catalogueGroup)).toList()
+    String group(Collection c) => c.catalogueGroup ?? CatalogueGroups.more;
+    return all.where((c) => g.contains(group(c))).toList()
       ..sort((a, b) {
-        final byGroup = g.indexOf(a.catalogueGroup!).compareTo(g.indexOf(b.catalogueGroup!));
+        final byGroup = g.indexOf(group(a)).compareTo(g.indexOf(group(b)));
         return byGroup != 0 ? byGroup : a.catalogueRank.compareTo(b.catalogueRank);
       });
   }
