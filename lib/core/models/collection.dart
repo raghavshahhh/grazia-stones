@@ -230,11 +230,49 @@ class CatalogueGroups {
       };
 }
 
+/// One box on the collections page: either a leaf (the series in [groups]) or a book with sub-boxes ([children]).
+class CatalogueNode {
+  final String title;
+  final List<String> groups;
+  final List<CatalogueNode> children;
+
+  const CatalogueNode(this.title, {this.groups = const [], this.children = const []});
+
+  /// The legacy one-group box (Ledge Series, Brick Series...).
+  factory CatalogueNode.forGroup(String group) => CatalogueNode(CatalogueGroups.boxTitle(group), groups: [group]);
+
+  List<String> get allGroups => children.isEmpty ? groups : [for (final c in children) ...c.allGroups];
+
+  /// Listed collections under this box: by its group order (the PDF's index), then the client's order.
+  List<Collection> members(List<Collection> all) {
+    final g = allGroups;
+    return all.where((c) => g.contains(c.catalogueGroup)).toList()
+      ..sort((a, b) {
+        final byGroup = g.indexOf(a.catalogueGroup!).compareTo(g.indexOf(b.catalogueGroup!));
+        return byGroup != 0 ? byGroup : a.catalogueRank.compareTo(b.catalogueRank);
+      });
+  }
+}
+
+/// The client's catalogue PDFs (Dec 2026), in the order they were sent; shown above the older series boxes.
+/// A new PDF = one more entry here. Names are the PDF titles; the Cultured Volume sections follow its index page.
+const catalogueBooks = <CatalogueNode>[
+  CatalogueNode('Designers Choice Collection', groups: [CatalogueGroups.exclusivePatina]),
+  CatalogueNode('Grazia Gold Collection', groups: [CatalogueGroups.graziaGold]),
+  CatalogueNode('Premium 3D Cultured Collection', groups: [CatalogueGroups.premium3d]),
+  CatalogueNode('Designer Signature Collection', groups: [CatalogueGroups.designerSignature]),
+  CatalogueNode('Cultured Volume Series', children: [
+    CatalogueNode('Stone Series', groups: [CatalogueGroups.ledge, CatalogueGroups.designSurface]),
+    CatalogueNode('Brick Series', groups: [CatalogueGroups.brick]),
+    CatalogueNode('Designer Stones', groups: [CatalogueGroups.premiumCnc]),
+  ]),
+];
+
 // key = normalized DB name (without "series"/"collection"/"ledge"), then the
 // client's exact title and group. List order = the client's display order.
 const _kCatalogue = <(String, String, String)>[
   ('grazia gold', 'Grazia Gold Collection', CatalogueGroups.graziaGold),
-  ('exclusive', 'Exclusive Patina Collection', CatalogueGroups.exclusivePatina),
+  ('exclusive', 'Designers Choice Collection', CatalogueGroups.exclusivePatina),
   ('florentine', 'Florentine Series', CatalogueGroups.premiumCnc),
   ('foliage', 'Foliage Series', CatalogueGroups.premiumCnc),
   ('flora', 'Flora Series', CatalogueGroups.premiumCnc),
@@ -246,7 +284,7 @@ const _kCatalogue = <(String, String, String)>[
   ('weave', 'Weave Series', CatalogueGroups.premiumCnc),
   ('milano', 'Milano Series', CatalogueGroups.premiumCnc),
   ('alpine', 'Alpine Series', CatalogueGroups.premiumCnc),
-  ('premium surface', 'Premium 3D Surface Collection', CatalogueGroups.premium3d),
+  ('premium surface', 'Premium 3D Cultured Collection', CatalogueGroups.premium3d),
   ('veines', 'Veines Series', CatalogueGroups.designSurface),
   ('travertine', 'Travertino Series', CatalogueGroups.designSurface),
   ('sleepwood', 'Sleeper Wood Series', CatalogueGroups.designSurface),

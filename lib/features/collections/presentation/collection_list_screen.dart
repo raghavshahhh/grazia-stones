@@ -26,7 +26,8 @@ class CollectionListScreen extends ConsumerStatefulWidget {
 }
 
 class _CollectionListScreenState extends ConsumerState<CollectionListScreen> {
-  String _selectedCategory = 'All';
+  /// Open boxes, outermost first. Empty = the top-level collections page.
+  List<CatalogueNode> _path = const [];
   String _searchQuery = '';
   final TextEditingController _searchController = TextEditingController();
 
@@ -35,11 +36,28 @@ class _CollectionListScreenState extends ConsumerState<CollectionListScreen> {
   final List<String> _categories = ['All', ...CatalogueGroups.all];
   late final Map<String, GlobalKey> _chipKeys = {for (final c in _categories) c: GlobalKey()};
 
-  /// Select a chip (or a group box), keep the selected chip on screen and go back to the top.
-  void _select(String cat) {
-    setState(() => _selectedCategory = cat);
+  /// The chip matching the open box ('All' at the top level, null inside a PDF book).
+  String? get _selectedChip {
+    if (_path.isEmpty) return 'All';
+    final n = _path.last;
+    return _path.length == 1 && n.children.isEmpty && n.groups.length == 1 && n.title == CatalogueGroups.boxTitle(n.groups.first)
+        ? n.groups.first
+        : null;
+  }
+
+  /// Select a chip: 'All' or one legacy group.
+  void _select(String cat) => _go(cat == 'All' ? const [] : [CatalogueNode.forGroup(cat)]);
+
+  /// Open a box one level deeper; back returns to its parent.
+  void _open(CatalogueNode node) => _go([..._path, node]);
+
+  void _back() => _go(_path.sublist(0, _path.length - 1));
+
+  /// Show [path], keep the selected chip on screen and go back to the top.
+  void _go(List<CatalogueNode> path) {
+    setState(() => _path = path);
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      final chip = _chipKeys[cat]?.currentContext;
+      final chip = _chipKeys[_selectedChip]?.currentContext;
       if (chip != null) Scrollable.ensureVisible(chip, alignment: 0.5, duration: const Duration(milliseconds: 250));
       if (_scrollController.hasClients) {
         _scrollController.animateTo(0, duration: const Duration(milliseconds: 250), curve: Curves.easeOut);
@@ -59,13 +77,13 @@ class _CollectionListScreenState extends ConsumerState<CollectionListScreen> {
     final palette = ref.watch(themePaletteProvider);
     final collectionsAsync = ref.watch(collectionsProvider);
     final listedCount = collectionsAsync.valueOrNull?.where((c) => c.isListed).length;
-    final inGroup = _selectedCategory != 'All';
+    final inGroup = _path.isNotEmpty;
 
-    // Inside a group (Premium CNC, Ledge...) back returns to the six boxes, not out of the tab.
+    // Inside a box back goes up one level (series -> its book -> collections), not out of the tab.
     return PopScope(
       canPop: !inGroup,
       onPopInvokedWithResult: (didPop, _) {
-        if (!didPop && inGroup) _select('All');
+        if (!didPop && inGroup) _back();
       },
       child: Scaffold(
       backgroundColor: palette.background,
@@ -85,8 +103,8 @@ class _CollectionListScreenState extends ConsumerState<CollectionListScreen> {
             automaticallyImplyLeading: false,
             leading: inGroup
                 ? IconButton(
-                    tooltip: 'All collections',
-                    onPressed: () => _select('All'),
+                    tooltip: 'Back',
+                    onPressed: _back,
                     icon: Icon(Icons.arrow_back_ios_new_rounded, color: palette.textPrimary, size: 18),
                   )
                 : null,
@@ -137,7 +155,7 @@ class _CollectionListScreenState extends ConsumerState<CollectionListScreen> {
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
                                   Text(
-                                    inGroup ? CatalogueGroups.boxTitle(_selectedCategory) : 'Collections',
+                                    inGroup ? _path.last.title : 'Collections',
                                     style: GoogleFonts.playfairDisplay(
                                       fontSize: inGroup ? 24 : 30,
                                       fontWeight: FontWeight.w700,
@@ -233,7 +251,7 @@ class _CollectionListScreenState extends ConsumerState<CollectionListScreen> {
                 itemCount: _categories.length,
                 itemBuilder: (context, i) {
                   final cat = _categories[i];
-                  final isSelected = _selectedCategory == cat;
+                  final isSelected = _selectedChip == cat;
                   return Padding(
                     key: _chipKeys[cat],
                     padding: const EdgeInsets.only(right: 8),
@@ -323,12 +341,10 @@ class _CollectionListScreenState extends ConsumerState<CollectionListScreen> {
 
               final baseList = nonTest.isEmpty ? collections : nonTest;
 
-              // Filter by category
-              final categoryFiltered = baseList.where((c) {
-                if (_selectedCategory == 'All') return true;
-                return c.catalogueGroup == _selectedCategory;
-              }).toList()
-                ..sort((a, b) => a.catalogueRank.compareTo(b.catalogueRank));
+              // Filter by the open box
+              final categoryFiltered = _path.isEmpty
+                  ? (baseList.toList()..sort((a, b) => a.catalogueRank.compareTo(b.catalogueRank)))
+                  : _path.last.members(baseList);
 
               // Filter by search query
               final displayList = categoryFiltered.where((c) {
@@ -339,30 +355,36 @@ class _CollectionListScreenState extends ConsumerState<CollectionListScreen> {
                        c.dimensionSpec.toLowerCase().contains(_searchQuery);
               }).toList();
 
-              // Client's handwritten structure: the collections page shows six boxes,
-              // each opening its own series. Chips and search still show series cards.
-              if (_selectedCategory == 'All' && _searchQuery.isEmpty && nonTest.isNotEmpty) {
+              // Top level: the client's PDF collections, then the older series boxes (kept, nothing removed).
+              // Inside a PDF book with sections (Cultured Volume Series): its section boxes.
+              final List<CatalogueNode>? boxes = _searchQuery.isNotEmpty || nonTest.isEmpty
+                  ? null
+                  : _path.isEmpty
+                      ? [...catalogueBooks, for (final g in CatalogueGroups.all) CatalogueNode.forGroup(g)]
+                      : _path.last.children.isNotEmpty
+                          ? _path.last.children
+                          : null;
+              if (boxes != null) {
                 return SliverPadding(
                   padding: EdgeInsets.fromLTRB(16, 4, 16, shellScrollBottomInset(context, ref)),
                   sliver: SliverList(
                     delegate: SliverChildBuilderDelegate(
                       (context, index) {
-                        final group = CatalogueGroups.all[index];
-                        final members = nonTest.where((c) => c.catalogueGroup == group).toList()
-                          ..sort((a, b) => a.catalogueRank.compareTo(b.catalogueRank));
+                        final node = boxes[index];
+                        final members = node.members(nonTest);
                         if (members.isEmpty) return const SizedBox.shrink();
                         return FadeInStagger(
                           index: index,
                           delay: const Duration(milliseconds: 70),
                           child: _GroupBox(
-                            group: group,
+                            node: node,
                             members: members,
                             palette: palette,
-                            onOpenGroup: () => _select(group),
+                            onOpenGroup: () => _open(node),
                           ),
                         );
                       },
-                      childCount: CatalogueGroups.all.length,
+                      childCount: boxes.length,
                     ),
                   ),
                 );
@@ -420,17 +442,17 @@ class _CollectionListScreenState extends ConsumerState<CollectionListScreen> {
   }
 }
 
-/// One of the client's six collection boxes. A group with a single collection
+/// One box on the collections page. A box holding a single collection
 /// (Exclusive Patina, Premium 3D Surface) opens that collection directly; the
 /// others open their series list.
 class _GroupBox extends StatelessWidget {
-  final String group;
+  final CatalogueNode node;
   final List<Collection> members;
   final LuxuryPalette palette;
   final VoidCallback onOpenGroup;
 
   const _GroupBox({
-    required this.group,
+    required this.node,
     required this.members,
     required this.palette,
     required this.onOpenGroup,
@@ -438,12 +460,14 @@ class _GroupBox extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final single = members.length == 1;
+    final single = node.children.isEmpty && members.length == 1;
     final image = members.first.cardImage;
     final designs = members.fold<int>(0, (sum, c) => sum + c.stoneCount);
     final subtitle = single
         ? '$designs authentic designs'
-        : '${members.length} series • ${members.map((c) => c.displayName.replaceAll(RegExp(r' (Ledge )?Series$'), '')).take(3).join(', ')}';
+        : node.children.isNotEmpty
+            ? '${node.children.length} sections • ${node.children.map((c) => c.title).join(', ')}'
+            : '${members.length} series • ${members.map((c) => c.displayName.replaceAll(RegExp(r' (Ledge )?Series$'), '')).take(3).join(', ')}';
 
     return Container(
       margin: const EdgeInsets.only(bottom: 24),
@@ -559,7 +583,7 @@ class _GroupBox extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    CatalogueGroups.boxTitle(group),
+                    node.title,
                     style: GoogleFonts.playfairDisplay(
                       color: palette.textPrimary,
                       fontSize: 18,

@@ -37,7 +37,8 @@ void main() {
     expect(_c('Travertine Series').displayName, 'Travertino Series');
     expect(_c('Sleepwood Series').displayName, 'Sleeper Wood Series');
     expect(_c('Tevoli Series').displayName, 'Tivoli Series');
-    expect(_c('Exclusive Collection').displayName, 'Exclusive Patina Collection');
+    expect(_c('Exclusive Collection').displayName, 'Designers Choice Collection');
+    expect(_c('Premium Surface Collection').displayName, 'Premium 3D Cultured Collection');
     expect(_c('Grazia Gold Collection').catalogueGroup, CatalogueGroups.graziaGold);
     expect(_c('Designer Signature Collection').catalogueGroup, CatalogueGroups.designerSignature);
     expect(_c('Premium Surface Collection').catalogueGroup, CatalogueGroups.premium3d);
@@ -62,5 +63,28 @@ void main() {
       'Ledge Series',
       'Designer Signature Collection',
     ]);
+  });
+
+  test('PDF collections sit on top, in the order sent, and cover every live collection', () {
+    expect(catalogueBooks.map((b) => b.title).toList(), [
+      'Designers Choice Collection',
+      'Grazia Gold Collection',
+      'Premium 3D Cultured Collection',
+      'Designer Signature Collection',
+      'Cultured Volume Series',
+    ]);
+    final all = [
+      for (final n in ['Exclusive Collection', 'Grazia Gold Collection', 'Premium Surface Collection',
+          'Designer Signature Collection', 'Grande Ledge Series', 'Veines Series', 'Rustic Brick Series', 'Flora Series'])
+        _c(n),
+    ];
+    final covered = {for (final b in catalogueBooks) ...b.members(all).map((c) => c.name)};
+    expect(covered, all.map((c) => c.name).toSet());
+    // Cultured Volume: Stone Series holds ledge + design-surface series, sections in index-page order
+    final cultured = catalogueBooks.last;
+    expect(cultured.children.map((c) => c.title), ['Stone Series', 'Brick Series', 'Designer Stones']);
+    expect(cultured.children.first.members(all).map((c) => c.name), ['Grande Ledge Series', 'Veines Series']);
+    // each single-design-set book opens exactly one collection
+    expect(catalogueBooks.first.members(all).single.name, 'Exclusive Collection');
   });
 }
