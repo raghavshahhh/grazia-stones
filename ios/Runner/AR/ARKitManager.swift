@@ -275,14 +275,16 @@ import Vision
     @objc public func setTexture(_ imageData: Data, patchHeightM: Double = 0, trimFraction: Double = 0.08) {
         let trim = min(max(trimFraction, 0), 0.45)
         // patchHeightM is the whole photo; createMetalTexture keeps its middle (1 - 2 * trim) (as Android does).
-        self.currentPatchHeightM = (patchHeightM > 0 ? Float(patchHeightM) : ARKitManager.texturePatchHeightM) * Float(1 - 2 * trim)
+        let patch = (patchHeightM > 0 ? Float(patchHeightM) : ARKitManager.texturePatchHeightM) * Float(1 - 2 * trim)
         textureQueue.async { [weak self] in
             guard let self = self,
                   let texture = self.createMetalTexture(from: imageData, trim: trim) else { return }
             
-            self.currentTexture = texture
-            
             DispatchQueue.main.async {
+                // Scale and texture change together: setting the scale before the async decode drew the previous
+                // stone at the next stone's size during a fast swipe.
+                self.currentPatchHeightM = patch
+                self.currentTexture = texture
                 self.updateTextureOnNode(texture)
                 self.refreshPlacedWalls()
             }
@@ -345,8 +347,9 @@ import Vision
     
     @objc public func clearTexture() {
         textureQueue.async { [weak self] in
-            self?.currentTexture = nil
+            // On main, after any queued setTexture (which now applies on main too), so a pending decode cannot undo the clear.
             DispatchQueue.main.async {
+                self?.currentTexture = nil
                 self?.textureNode?.geometry?.firstMaterial?.diffuse.contents = nil
                 self?.clearPlacedWall()   // the Measure screen shares this singleton: no stale design there
             }

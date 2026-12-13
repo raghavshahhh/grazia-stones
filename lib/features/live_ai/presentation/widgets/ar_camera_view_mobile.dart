@@ -3,12 +3,13 @@
 library;
 
 import 'dart:async';
+import 'dart:io' show File;
 import 'dart:typed_data';
 import 'package:flutter/foundation.dart' show defaultTargetPlatform, TargetPlatform;
 import 'package:grazia_stones/shared/widgets/luxury_toast.dart';
 import 'package:flutter/material.dart' hide Colors;
 import 'package:flutter/services.dart' show rootBundle, HapticFeedback, SystemUiOverlayStyle;
-import 'package:http/http.dart' as http;
+import 'package:flutter_cache_manager/flutter_cache_manager.dart';
 import 'package:permission_handler/permission_handler.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:go_router/go_router.dart';
@@ -88,14 +89,7 @@ class ARCameraView extends StatefulWidget {
     try {
       Uint8List bytes;
       if (assetPath.startsWith('http://') || assetPath.startsWith('https://')) {
-        final res = await http
-            .get(Uri.parse(assetPath))
-            .timeout(const Duration(seconds: 15));
-        if (res.statusCode == 200) {
-          bytes = res.bodyBytes;
-        } else {
-          throw Exception('Failed to download texture: HTTP ${res.statusCode}');
-        }
+        bytes = await (await _downloadCached(assetPath)).readAsBytes();
       } else {
         final ByteData data = await rootBundle.load(assetPath);
         bytes = data.buffer.asUint8List();
@@ -103,14 +97,32 @@ class ARCameraView extends StatefulWidget {
       if (assetPath != _wantedTexture) return; // superseded while downloading
       await ARNativeChannel.setTexture(bytes, patchHeightM: _patchHeightM, seamCut: _seamCut, trimFraction: _trimFraction);
       _sentTexture = assetPath;
+      if (textureError.value == assetPath) textureError.value = null;
     } catch (e) {
       debugPrint('[ARCameraView] Failed to load texture: $e');
+      // Used to fail silently and leave the wall blank; the screen now offers a retry.
+      if (assetPath == _wantedTexture) textureError.value = assetPath;
     } finally {
       if (assetPath == _wantedTexture) _loading = false;
     }
   }
 
   static bool _loading = false;
+
+  /// The design whose texture could not be loaded (null = fine). Live AR shows a retry for it.
+  static final ValueNotifier<String?> textureError = ValueNotifier(null);
+
+  /// Cached download (swiping back, or reopening AR, no longer re-downloads), one retry for a flaky mobile network.
+  static Future<File> _downloadCached(String url) async {
+    for (var attempt = 0;; attempt++) {
+      try {
+        return await DefaultCacheManager().getSingleFile(url).timeout(const Duration(seconds: 20));
+      } catch (_) {
+        if (attempt >= 1) rethrow;
+        await Future<void>.delayed(const Duration(seconds: 1));
+      }
+    }
+  }
 
   static void updateOpacity(double opacity) {
     _controller.add(_ARUpdate(opacity: opacity));
@@ -281,6 +293,7 @@ class _ARCameraViewState extends State<ARCameraView>
     _displayOpacity = widget.opacity;
 
     _initializeNativeAR();
+    ARCameraView.textureError.addListener(_onTextureError);
     _listenToStaticUpdates();
     _listenToNativeEvents();
   }
@@ -557,8 +570,22 @@ class _ARCameraViewState extends State<ARCameraView>
     _nativeARStarted = false;
   }
 
+  void _onTextureError() {
+    final failed = ARCameraView.textureError.value;
+    if (failed == null || !mounted) return;
+    LuxuryToast.show(
+      context,
+      message: 'Could not load this design. Check your connection.',
+      actionLabel: 'Retry',
+      onAction: () => _loadAndSendTexture(failed),
+      isError: true,
+      duration: const Duration(seconds: 6),
+    );
+  }
+
   @override
   void dispose() {
+    ARCameraView.textureError.removeListener(_onTextureError);
     _iosAutoPlace?.cancel();
     WidgetsBinding.instance.removeObserver(this);
     _updateSubscription?.cancel();
