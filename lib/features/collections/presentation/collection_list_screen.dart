@@ -76,8 +76,10 @@ class _CollectionListScreenState extends ConsumerState<CollectionListScreen> {
   Widget build(BuildContext context) {
     final palette = ref.watch(themePaletteProvider);
     final collectionsAsync = ref.watch(collectionsProvider);
-    final listedCount = collectionsAsync.valueOrNull?.where((c) => c.isListed).length;
+    final listed = collectionsAsync.valueOrNull?.where((c) => c.isListed).toList();
     final inGroup = _path.isNotEmpty;
+    // Inside a box count only its series (it said '37 Collections & Series' on every level).
+    final listedCount = listed == null ? null : (inGroup ? _path.last.members(listed).length : listed.length);
 
     // Inside a box back goes up one level (series -> its book -> collections), not out of the tab.
     return PopScope(
@@ -164,7 +166,7 @@ class _CollectionListScreenState extends ConsumerState<CollectionListScreen> {
                                   ),
                                   const SizedBox(height: 4),
                                   Text(
-                                    listedCount == null ? 'Loading...' : '$listedCount Collections & Series',
+                                    listedCount == null ? 'Loading...' : inGroup ? '$listedCount Series' : '$listedCount Collections & Series',
                                     style: GoogleFonts.inter(
                                       fontSize: 12,
                                       fontWeight: FontWeight.w600,
