@@ -9,6 +9,7 @@ import 'package:grazia_stones/shared/theme/colors.dart';
 import 'package:grazia_stones/shared/theme/theme_provider.dart';
 import 'package:grazia_stones/core/di.dart';
 import 'package:grazia_stones/core/models/collection.dart';
+import 'package:grazia_stones/core/models/design_groups.dart';
 import 'package:grazia_stones/shared/widgets/smart_stone_image.dart';
 import 'package:grazia_stones/shared/widgets/loading_skeleton.dart';
 
@@ -27,12 +28,7 @@ class CollectionListScreen extends ConsumerStatefulWidget {
   ConsumerState<CollectionListScreen> createState() => _CollectionListScreenState();
 }
 
-/// The top-level boxes: the client's PDF collections, then the older series boxes (kept, nothing removed).
-final List<CatalogueNode> _rootBoxes = [
-  ...catalogueBooks,
-  for (final g in CatalogueGroups.all) CatalogueNode.forGroup(g),
-  const CatalogueNode(CatalogueGroups.more, groups: [CatalogueGroups.more]),
-];
+final List<CatalogueNode> _rootBoxes = catalogueRootBoxes;
 
 /// Resolve [titles] to nodes; stops at the first unknown title.
 List<CatalogueNode> _resolve(List<String> titles) {

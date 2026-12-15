@@ -5,6 +5,7 @@ import 'dart:ui' as ui;
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart' show compute;
 import 'package:flutter/material.dart';
+import 'package:grazia_stones/shared/widgets/category_design_picker.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -2221,7 +2222,7 @@ class _SourceSelectorSheetState extends ConsumerState<_SourceSelectorSheet> {
                     if (!widget.isRoom) ...[
                       const SizedBox(height: 20),
                       Text(
-                        'BROWSE CATALOGUE (35 SERIES):',
+                        'BROWSE CATALOGUE BY CATEGORY:',
                         style: GoogleFonts.inter(
                           fontSize: 11,
                           fontWeight: FontWeight.w700,
@@ -2235,106 +2236,15 @@ class _SourceSelectorSheetState extends ConsumerState<_SourceSelectorSheet> {
                               if (stones.isEmpty) {
                                 return const SizedBox.shrink();
                               }
-                              return SizedBox(
-                                height: 130,
-                                child: ListView.separated(
-                                  scrollDirection: Axis.horizontal,
-                                  itemCount: stones.length,
-                                  separatorBuilder: (_, _) => const SizedBox(width: 12),
-                                  itemBuilder: (context, idx) {
-                                    final stone = stones[idx];
-                                    final isLoading = _loadingStoneId == stone.id;
-                                    final imgUrl = stone.arTexture ??
-                                        stone.mainImageUrl ??
-                                        (stone.images.isNotEmpty ? stone.images.first : null);
-
-                                    return InkWell(
-                                      borderRadius: BorderRadius.circular(14),
-                                      onTap: isLoading ? null : () => _selectStone(stone),
-                                      child: Container(
-                                        width: 140,
-                                        decoration: BoxDecoration(
-                                          color: palette.surfaceDark,
-                                          borderRadius: BorderRadius.circular(14),
-                                          border: Border.all(
-                                            color: isLoading
-                                                ? accentGold
-                                                : palette.border,
-                                          ),
-                                        ),
-                                        clipBehavior: Clip.antiAlias,
-                                        child: Column(
-                                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                                          children: [
-                                            Expanded(
-                                              child: Stack(
-                                                fit: StackFit.expand,
-                                                children: [
-                                                  if (imgUrl != null && imgUrl.startsWith('assets/'))
-                                                    Image.asset(imgUrl, fit: BoxFit.cover)
-                                                  else if (imgUrl != null)
-                                                    Image.network(
-                                                      imgUrl,
-                                                      fit: BoxFit.cover,
-                                                      errorBuilder: (_, _, _) => Center(
-                                                        child: Icon(Icons.broken_image_outlined,
-                                                            color: palette.textTertiary),
-                                                      ),
-                                                    )
-                                                  else
-                                                    Center(
-                                                      child: Icon(Icons.texture_rounded, color: palette.textTertiary),
-                                                    ),
-                                                  if (isLoading)
-                                                    Container(
-                                                      color: Colors.black.withValues(alpha: 0.6),
-                                                      child: Center(
-                                                        child: SizedBox(
-                                                          width: 22,
-                                                          height: 22,
-                                                          child: CircularProgressIndicator(
-                                                            strokeWidth: 2,
-                                                            color: accentGold,
-                                                          ),
-                                                        ),
-                                                      ),
-                                                    ),
-                                                ],
-                                              ),
-                                            ),
-                                            Padding(
-                                              padding: const EdgeInsets.all(8.0),
-                                              child: Column(
-                                                crossAxisAlignment: CrossAxisAlignment.start,
-                                                children: [
-                                                  Text(
-                                                    stone.name,
-                                                    maxLines: 1,
-                                                    overflow: TextOverflow.ellipsis,
-                                                    style: GoogleFonts.inter(
-                                                      fontSize: 12,
-                                                      fontWeight: FontWeight.w600,
-                                                      color: palette.textPrimary,
-                                                    ),
-                                                  ),
-                                                  Text(
-                                                    stone.collection,
-                                                    maxLines: 1,
-                                                    overflow: TextOverflow.ellipsis,
-                                                    style: GoogleFonts.inter(
-                                                      fontSize: 10,
-                                                      color: palette.textSecondary,
-                                                    ),
-                                                  ),
-                                                ],
-                                              ),
-                                            ),
-                                          ],
-                                        ),
-                                      ),
-                                    );
-                                  },
-                                ),
+                              // Category first, then its designs line by line (client, Kanpur Dec 2026).
+                              return CategoryDesignPicker(
+                                stones: stones,
+                                loadingId: _loadingStoneId,
+                                onPick: _selectStone,
+                                text: palette.textPrimary,
+                                subtext: palette.textSecondary,
+                                tile: palette.surfaceDark,
+                                accent: accentGold,
                               );
                             },
                             loading: () => Padding(

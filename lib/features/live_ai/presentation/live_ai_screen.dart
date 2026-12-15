@@ -12,6 +12,8 @@ import 'package:grazia_stones/core/constants/app_colors.dart';
 import 'package:grazia_stones/core/di.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:grazia_stones/core/models/collection.dart';
+import 'package:grazia_stones/core/models/design_groups.dart';
+import 'package:grazia_stones/shared/widgets/category_design_picker.dart';
 import 'package:grazia_stones/core/models/stone.dart';
 import 'package:grazia_stones/core/providers/stone_providers.dart';
 import 'package:grazia_stones/core/widgets/animated_widgets.dart';
@@ -247,13 +249,15 @@ class _LiveAIScreenState extends ConsumerState<LiveAIScreen> {
           _filteredStones = List<Stone>.from(allStones);
         }
       }
-      final rank = {for (var i = 0; i < CatalogueGroups.all.length; i++) CatalogueGroups.all[i]: i};
-      final order = {for (var i = 0; i < _filteredStones.length; i++) _filteredStones[i].id: i};
-      int rankOf(Stone s) => rank[_groupOf(s)] ?? rank[CatalogueGroups.designSurface]!;
-      _filteredStones.sort((a, b) {
-        final r = rankOf(a).compareTo(rankOf(b));
-        return r != 0 ? r : order[a.id]!.compareTo(order[b.id]!);
-      });
+      // Same order as the Collections tab and the category picker.
+      // The older series boxes repeat designs from the PDF collections: keep each design once.
+      final seen = <String>{};
+      _filteredStones = [
+        for (final box in catalogueRootBoxes)
+          for (final row in designRows(box, _filteredStones))
+            for (final st in row.stones)
+              if (seen.add(st.id)) st,
+      ];
       if (widget.initialStoneId != null) {
         final query = widget.initialStoneId!.toLowerCase().trim();
         // Exact id/code/name first: a loose `contains` match on an earlier stone used to win over the real one.
@@ -275,7 +279,6 @@ class _LiveAIScreenState extends ConsumerState<LiveAIScreen> {
       _filteredStones.isEmpty ? null : _filteredStones[_selectedStoneIndex % _filteredStones.length];
 
   int _colourIndex = 0;
-  String _pickerGroup = 'All';
 
   // Photo capture (camera feed + placed design)
   bool _capturing = false;
@@ -575,8 +578,6 @@ class _LiveAIScreenState extends ConsumerState<LiveAIScreen> {
     );
   }
 
-  String? _groupOf(Stone s) => Collection(id: '', name: s.collection, description: '').catalogueGroup;
-
   void _pickStone(Stone s) {
     final i = _filteredStones.indexWhere((x) => x.id == s.id);
     if (i < 0) return;
@@ -592,8 +593,6 @@ class _LiveAIScreenState extends ConsumerState<LiveAIScreen> {
       backgroundColor: Colors.transparent,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setSheet) {
-          final groups = ['All', ...CatalogueGroups.all];
-          final list = _filteredStones.where((s) => _pickerGroup == 'All' || _groupOf(s) == _pickerGroup).toList();
           return DraggableScrollableSheet(
             initialChildSize: 0.72,
             minChildSize: 0.4,
@@ -612,92 +611,20 @@ class _LiveAIScreenState extends ConsumerState<LiveAIScreen> {
                     height: 4,
                     decoration: BoxDecoration(color: Colors.white24, borderRadius: BorderRadius.circular(2)),
                   ),
-                  const SizedBox(height: 14),
-                  SizedBox(
-                    height: 38,
-                    child: ListView.separated(
-                      padding: const EdgeInsets.symmetric(horizontal: 16),
-                      scrollDirection: Axis.horizontal,
-                      itemCount: groups.length,
-                      separatorBuilder: (_, _) => const SizedBox(width: 8),
-                      itemBuilder: (_, i) {
-                        final on = groups[i] == _pickerGroup;
-                        return GestureDetector(
-                          onTap: () => setSheet(() => _pickerGroup = groups[i]),
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 14),
-                            alignment: Alignment.center,
-                            decoration: BoxDecoration(
-                              color: on ? AppColors.goldWarm : Colors.white10,
-                              borderRadius: BorderRadius.circular(19),
-                            ),
-                            child: Text(
-                              groups[i],
-                              style: TextStyle(
-                                color: on ? Colors.black : Colors.white70,
-                                fontSize: 12.5,
-                                fontWeight: FontWeight.w700,
-                              ),
-                            ),
-                          ),
-                        );
-                      },
-                    ),
-                  ),
-                  const SizedBox(height: 12),
+                  const SizedBox(height: 8),
                   Expanded(
-                    child: GridView.builder(
+                    child: SingleChildScrollView(
                       controller: scroll,
                       padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
-                      gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
-                        maxCrossAxisExtent: 130,
-                        childAspectRatio: 0.80,
-                        crossAxisSpacing: 10,
-                        mainAxisSpacing: 10,
+                      child: CategoryDesignPicker(
+                        stones: _filteredStones,
+                        selectedId: _selectedStone?.id,
+                        accent: AppColors.goldWarm,
+                        onPick: (s) {
+                          _pickStone(s);
+                          Navigator.of(ctx).pop();
+                        },
                       ),
-                      itemCount: list.length,
-                      itemBuilder: (_, i) {
-                        final s = list[i];
-                        final on = _selectedStone?.id == s.id;
-                        return GestureDetector(
-                          onTap: () {
-                            _pickStone(s);
-                            Navigator.of(ctx).pop();
-                          },
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Expanded(
-                                child: Container(
-                                  decoration: BoxDecoration(
-                                    borderRadius: BorderRadius.circular(12),
-                                    border: Border.all(
-                                      color: on ? AppColors.goldWarm : Colors.white12,
-                                      width: on ? 2.5 : 1,
-                                    ),
-                                  ),
-                                  child: ClipRRect(
-                                    borderRadius: BorderRadius.circular(10),
-                                    child: SizedBox.expand(
-                                      child: SmartStoneImage(
-                                        imageUrl: s.images.isNotEmpty ? s.images.first : s.imageUrl,
-                                        fit: BoxFit.cover,
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                              ),
-                              const SizedBox(height: 4),
-                              Text(
-                                s.name,
-                                maxLines: 2,
-                                overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w600),
-                              ),
-                            ],
-                          ),
-                        );
-                      },
                     ),
                   ),
                 ],
