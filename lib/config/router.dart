@@ -27,7 +27,7 @@ import '../features/profile/presentation/profile_screen.dart';
 import '../features/wishlist/presentation/wishlist_screen.dart';
 import '../features/sample_order/presentation/sample_order_screen.dart';
 import '../features/measure/presentation/measure_screen.dart';
-import '../features/measure/presentation/tile_wall_visualizer_screen.dart';
+import '../features/ai_wall/ai_wall_visualizer_screen.dart';
 import '../shared/widgets/floating_glass_cart_bar.dart';
 import '../features/settings/presentation/settings_screen.dart';
 import '../features/not_found/presentation/not_found_screen.dart';
@@ -735,9 +735,11 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: '/wall-calc',
         parentNavigatorKey: _rootNavigatorKey,
+        // AI Wall Visualizer replaced the drawn 3D wall (client, Dec 2026).
         pageBuilder: (context, state) => _slideUpPage(
-          TileWallVisualizerScreen(
+          AiWallVisualizerScreen(
             initialStoneId: state.uri.queryParameters['stoneId'],
+            initialPrompt: state.uri.queryParameters['prompt'],
           ),
           state,
         ),
@@ -794,9 +796,11 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: '/measure/tile-visualizer',
         parentNavigatorKey: _rootNavigatorKey,
+        // AI Wall Visualizer replaced the drawn 3D wall (client, Dec 2026).
         pageBuilder: (context, state) => _slideUpPage(
-          TileWallVisualizerScreen(
+          AiWallVisualizerScreen(
             initialStoneId: state.uri.queryParameters['stoneId'],
+            initialPrompt: state.uri.queryParameters['prompt'],
           ),
           state,
         ),

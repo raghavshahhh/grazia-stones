@@ -1008,8 +1008,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         'route': '/live-ai',
       },
       {
-        'title': '3D Wall\nVisualizer',
-        'badge': '3D WALL',
+        'title': 'AI Wall\nVisualizer',
+        'badge': 'AI WALL',
         'icon': Icons.grid_goldenratio_rounded,
         'route': '/measure/tile-visualizer',
       },

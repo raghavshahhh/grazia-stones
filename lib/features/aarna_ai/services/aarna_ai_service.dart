@@ -142,7 +142,7 @@ class AarnaAIService {
     return out.take(6).toList();
   }
 
-  /// Server `render` ({id, wall: {width, height, unit}, scene}) -> AI Studio in no-photo mode, design and size filled in.
+  /// Server `render` ({id, wall: {width, height, unit}, scene}) -> AI Wall Visualizer with the design and the wall typed in.
   @visibleForTesting
   static String? renderLinkFor(Object? render) {
     if (render is! Map || render['id'] == null) return null;
@@ -152,10 +152,9 @@ class AarnaAIService {
     final w = ok ? fmt(wall['width']) : '10', h = ok ? fmt(wall['height']) : '10';
     final unit = ok && wall['unit'] == 'm' ? 'm' : 'ft';
     final scene = (render['scene'] as String?)?.trim();
-    return Uri(path: '/tools', queryParameters: {
+    return Uri(path: '/measure/tile-visualizer', queryParameters: {
       'stoneId': render['id'].toString(),
-      'wall': '${w}x$h$unit',
-      'scene': '${scene == null || scene.isEmpty ? 'A feature wall' : scene}, $w x $h $unit wall',
+      'prompt': '$w by $h $unit ${scene == null || scene.isEmpty ? 'feature wall' : scene}',
     }).toString();
   }
 

@@ -19,7 +19,7 @@ import 'package:grazia_stones/core/models/quote_request.dart';
 import 'package:grazia_stones/core/models/ai_job.dart';
 import 'package:grazia_stones/core/services/supabase_service.dart';
 import 'package:grazia_stones/features/quotes/presentation/quote_request_supabase_screen.dart';
-import 'package:grazia_stones/features/measure/presentation/tile_wall_visualizer_screen.dart';
+import 'package:grazia_stones/features/ai_wall/ai_wall_visualizer_screen.dart';
 import 'package:grazia_stones/shared/widgets/smart_stone_image.dart';
 import 'package:grazia_stones/core/repositories/order_repository.dart';
 import 'package:grazia_stones/core/models/user.dart';
@@ -477,7 +477,7 @@ void main() {
   });
 
   group('Tile Wall Visualizer — Unit Conversion & Real Packaging Data', () {
-    // Mirrors TileWallVisualizerScreen._toFeet — normalizes every input
+    // Mirrors the old 3D wall's _toFeet — normalizes every input
     // unit to feet before any tile math runs, so a wall entered in metres
     // and a product measured in cm land in the same coordinate space.
     double toFeet(double value, String unit) {
@@ -591,8 +591,8 @@ void main() {
       expect(tileVisualizerUri.queryParameters['stoneId'], 'stone-001');
     });
 
-    test('TileWallVisualizerScreen accepts initialStoneId properly', () {
-      const screen = TileWallVisualizerScreen(initialStoneId: 'stone-001');
+    test('AiWallVisualizerScreen accepts initialStoneId properly', () {
+      const screen = AiWallVisualizerScreen(initialStoneId: 'stone-001');
       expect(screen.initialStoneId, 'stone-001');
     });
 

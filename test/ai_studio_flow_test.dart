@@ -121,10 +121,6 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Living Room').last);
     await tester.pumpAndSettle();
-    // Optional wall size travels with the render so the AI can count pieces.
-    await tester.enterText(find.byKey(const Key('wall-width')), '12');
-    await tester.enterText(find.byKey(const Key('wall-height')), '10');
-    await tester.pumpAndSettle();
 
     await tester.tap(find.text('Generate Realistic Result'));
     await tester.pump();
@@ -137,7 +133,9 @@ void main() {
     final first = adapter.requests.single;
     expect(first['image'], startsWith('data:image/jpeg;base64,'));
     expect(first['stoneName'], 'Stone me');
-    expect(first['wallSize'], {'width': 12.0, 'height': 10.0, 'unit': 'ft'});
+    // Client (Dec 2026): AI Room Studio is just the two photos; wall sizes live in the AI Wall Visualizer.
+    expect(first.containsKey('wallSize'), isFalse);
+    expect(first.containsKey('scene'), isFalse);
 
     adapter.release();
     await _waitFor(tester, () => find.text('Try it in another colour').evaluate().isNotEmpty);
