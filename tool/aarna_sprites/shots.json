@@ -8,7 +8,7 @@
    "fps": 15,
    "px": 192,
    "orbit": "8deg 84deg 1.72m",
-   "target": "0m 0.63m 0m",
+   "target": "0m 0.77m 0m",
    "fov": "28deg"
   },
   {
@@ -18,7 +18,7 @@
    "fps": 15,
    "px": 192,
    "orbit": "8deg 84deg 1.72m",
-   "target": "0m 0.63m 0m",
+   "target": "0m 0.77m 0m",
    "fov": "28deg"
   },
   {
@@ -28,7 +28,7 @@
    "fps": 15,
    "px": 192,
    "orbit": "8deg 84deg 1.72m",
-   "target": "0m 0.63m 0m",
+   "target": "0m 0.77m 0m",
    "fov": "28deg"
   },
   {
@@ -37,9 +37,9 @@
    "dur": 3.8,
    "fps": 15,
    "px": 240,
-   "orbit": "15deg 82deg 2.4m",
-   "target": "0m 0.45m 0m",
-   "fov": "28deg"
+   "orbit": "15deg 82deg 2.85m",
+   "target": "0m 0.52m 0m",
+   "fov": "32deg"
   },
   {
    "name": "aarna_body_think",
@@ -47,9 +47,9 @@
    "dur": 3.0,
    "fps": 15,
    "px": 240,
-   "orbit": "-20deg 82deg 2.4m",
-   "target": "0m 0.45m 0m",
-   "fov": "28deg"
+   "orbit": "-20deg 82deg 2.85m",
+   "target": "0m 0.52m 0m",
+   "fov": "32deg"
   },
   {
    "name": "aarna_body_idle",
@@ -57,9 +57,9 @@
    "dur": 6.0,
    "fps": 15,
    "px": 240,
-   "orbit": "25deg 80deg 2.4m",
-   "target": "0m 0.45m 0m",
-   "fov": "28deg"
+   "orbit": "25deg 80deg 2.85m",
+   "target": "0m 0.52m 0m",
+   "fov": "32deg"
   },
   {
    "name": "aarna_body_hop",
@@ -67,9 +67,9 @@
    "dur": 1.0,
    "fps": 15,
    "px": 240,
-   "orbit": "-10deg 84deg 2.4m",
-   "target": "0m 0.45m 0m",
-   "fov": "28deg"
+   "orbit": "-10deg 84deg 2.85m",
+   "target": "0m 0.52m 0m",
+   "fov": "32deg"
   },
   {
    "name": "aarna_body_idle_alt",
@@ -77,9 +77,9 @@
    "dur": 6.0,
    "fps": 15,
    "px": 240,
-   "orbit": "-30deg 78deg 2.4m",
-   "target": "0m 0.45m 0m",
-   "fov": "28deg"
+   "orbit": "-30deg 78deg 2.85m",
+   "target": "0m 0.52m 0m",
+   "fov": "32deg"
   },
   {
    "name": "aarna_poster_full",
@@ -88,9 +88,9 @@
    "fps": 10,
    "px": 720,
    "still": true,
-   "orbit": "0deg 82deg 2.4m",
-   "target": "0m 0.45m 0m",
-   "fov": "28deg"
+   "orbit": "0deg 82deg 2.85m",
+   "target": "0m 0.52m 0m",
+   "fov": "32deg"
   },
   {
    "name": "aarna_poster_head",
@@ -100,7 +100,7 @@
    "px": 256,
    "still": true,
    "orbit": "8deg 84deg 1.72m",
-   "target": "0m 0.63m 0m",
+   "target": "0m 0.77m 0m",
    "fov": "28deg"
   }
  ]

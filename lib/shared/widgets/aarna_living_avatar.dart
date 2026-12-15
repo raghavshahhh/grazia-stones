@@ -363,8 +363,8 @@ class Aarna3DViewState extends State<Aarna3DView> with WidgetsBindingObserver, A
   static String _html(String modelViewerJs, String glbBase64, AarnaFraming framing, bool interactive) {
     // Camera presets must match tool/aarna_sprites/shots.json so the live view and the renders line up.
     final (orbit, target, fov) = switch (framing) {
-      AarnaFraming.fullBody => ('0deg 82deg 2.4m', '0m 0.45m 0m', '28deg'),
-      AarnaFraming.head => ('8deg 84deg 1.72m', '0m 0.63m 0m', '28deg'),
+      AarnaFraming.fullBody => ('0deg 82deg 2.85m', '0m 0.52m 0m', '32deg'),
+      AarnaFraming.head => ('8deg 84deg 1.72m', '0m 0.77m 0m', '28deg'),
     };
     final controls = interactive
         // Full turn with a finger (client, Dec 2026: "see her all round"); a little up/down, no zoom or pan.
@@ -396,7 +396,7 @@ function scheduleBlink(){clearTimeout(blinkT);blinkT=setTimeout(()=>{blink();sch
 function search(on){searching=on;clearTimeout(searchT);idle();if(!on){m.cameraOrbit=home;return;}
   const step=()=>{if(!searching)return;flip=-flip;m.cameraOrbit=(flip*16)+'deg 79deg '+home.split(' ')[2];searchT=setTimeout(step,1400+Math.random()*500);};step();}
 // Peek: she leans toward the viewer and waves, then settles back.
-function peek(){clearTimeout(peekT);m.cameraTarget='0m 0.60m 0m';m.fieldOfView='21deg';m.cameraOrbit='-14deg 77deg 1.55m';wave();
+function peek(){clearTimeout(peekT);m.cameraTarget='0m 0.74m 0m';m.fieldOfView='21deg';m.cameraOrbit='-14deg 77deg 1.55m';wave();
   peekT=setTimeout(()=>{m.cameraTarget=homeTarget;m.fieldOfView=homeFov;m.cameraOrbit=home;},2600);}
 function pauseAnim(){paused=true;m.pause();clearTimeout(blinkT);clearTimeout(searchT);}
 function resumeAnim(){paused=false;idle();scheduleBlink();if(searching)search(true);}
