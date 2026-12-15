@@ -392,6 +392,8 @@ final appRouterProvider = Provider<GoRouter>((ref) {
                 _fadePage(SimpleAIStudioScreen(
                   preSelectedStoneId: state.uri.queryParameters['stoneId'],
                   preSelectedColour: _colour(state),
+                  initialScene: state.uri.queryParameters['scene'],
+                  initialWall: state.uri.queryParameters['wall'],
                 ), state),
           ),
           GoRoute(

@@ -180,6 +180,36 @@ STRICT OCCLUSION & FOREGROUND PRESERVATION RULES:
 5. Output a single pristine photorealistic photograph with the same resolution and aspect ratio as the FIRST image.`;
 }
 
+// No room photo: imagine the wall from the user's words ("a 10 x 10 ft living room wall") and
+// clad it with the design from the reference photo, at the product's real piece size.
+function _buildScenePrompt({ scene, designSpec, wallSize, color, finish } = {}) {
+  const piece = _pieceMm(designSpec);
+  const wall = _wallMm(wallSize) || { w: 3048, h: 3048, label: '10 × 10 ft' };
+  const lines = [
+    `The wall is ${wall.label} (${wall.w} mm wide by ${wall.h} mm high). Frame it straight on, the whole wall visible, with a sofa, door or plant at true size beside it so the scale reads.`,
+  ];
+  if (piece) {
+    const across = Math.max(1, Math.round(wall.w / piece.w));
+    const up = Math.max(1, Math.round(wall.h / piece.h));
+    lines.push(`Each piece is ${piece.w} mm by ${piece.h} mm, so the wall shows about ${across} pieces across and ${up} pieces up. Do not enlarge the pattern into big blocks.`);
+  } else {
+    lines.push('Show the material at its real-world size; do not enlarge the pattern into big blocks.');
+    if (designSpec) lines.push(`Product details: ${designSpec}.`);
+  }
+  if (color) lines.push(`Colour tone: ${color}.`);
+  if (finish) lines.push(`Finish: ${finish}.`);
+  return `You are an architectural visualization engine. Create ONE photorealistic photograph.
+
+SCENE: ${scene}
+
+The image you are given shows a real stone/tile cladding product. Take ONLY its material, colour, relief and joint pattern; do not copy its camera distance or framing. Clad the main wall of the scene with exactly that design, not a similar-looking new one.
+
+SCALE (most important):
+${lines.map((l) => `- ${l}`).join('\n')}
+
+Natural, physically plausible light with soft shadows in the relief. No text, logos or people.`;
+}
+
 module.exports = async function handler(req, res) {
   const rawOrigin = req.headers.origin || req.headers.referer || '';
   let originValue = '';
@@ -249,11 +279,19 @@ module.exports = async function handler(req, res) {
   const stoneName = short(body.stoneName);
   const color = short(body.color);
   const finish = short(body.finish);
-  if (!image || typeof image !== 'string' || !image.startsWith('data:image/')) {
+  // Scene mode: no room photo, the wall is imagined from text (3D Wall Visualizer, Aarna).
+  const scene = typeof body.scene === 'string' ? body.scene.trim().slice(0, 300) : '';
+  const sceneMode = !image && scene.length > 0;
+  if (sceneMode) {
+    if (typeof designImage !== 'string' || !designImage.startsWith('data:image/')) {
+      res.status(400).json({ error: 'designImage is required when there is no room photo' });
+      return;
+    }
+  } else if (!image || typeof image !== 'string' || !image.startsWith('data:image/')) {
     res.status(400).json({ error: 'image must be a data:image/... base64 URL' });
     return;
   }
-  if (image.length > MAX_IMAGE_LENGTH) {
+  if (!sceneMode && image.length > MAX_IMAGE_LENGTH) {
     res.status(413).json({ error: 'Image too large' });
     return;
   }
@@ -271,8 +309,8 @@ module.exports = async function handler(req, res) {
   }
   const variant = Number.isInteger(variantIndex) ? variantIndex : 0;
 
-  const [, mimeType, base64Data] = image.match(/^data:(image\/[a-zA-Z+]+);base64,(.+)$/) || [];
-  if (!base64Data) {
+  const [, mimeType, base64Data] = sceneMode ? [] : image.match(/^data:(image\/[a-zA-Z+]+);base64,(.+)$/) || [];
+  if (!sceneMode && !base64Data) {
     res.status(400).json({ error: 'Malformed image data URL' });
     return;
   }
@@ -317,11 +355,18 @@ module.exports = async function handler(req, res) {
 
   try {
     const safeSpec = typeof designSpec === 'string' ? designSpec.slice(0, 200) : '';
-    const prompt = hasDesignImage
+    const prompt = sceneMode
+      ? _buildScenePrompt({ scene, designSpec: safeSpec, wallSize, color, finish })
+      : hasDesignImage
       ? _buildCompositePrompt({ color, finish, designSpec: safeSpec, wallSize })
       : _buildPrompt({ stoneName, color, finish, variantIndex: variant });
 
-    const requestParts = hasDesignImage
+    const requestParts = sceneMode
+      ? [
+          { text: prompt },
+          { inline_data: { mime_type: designMimeType, data: designBase64Data } },
+        ]
+      : hasDesignImage
       ? [
           { text: prompt },
           { inline_data: { mime_type: mimeType, data: base64Data } },
@@ -335,7 +380,7 @@ module.exports = async function handler(req, res) {
     // Image only: the app never shows the text part, and skipping it saves output tokens and time.
     // A model that rejects image-only (400) is asked once more the old way, TEXT + IMAGE.
     // Lock the output to the room photo's shape so the wall is not cropped or zoomed (scale drift).
-    const aspectRatio = _nearestAspect(_imageSize(base64Data));
+    const aspectRatio = sceneMode ? '4:3' : _nearestAspect(_imageSize(base64Data));
     const makeBody = (responseModalities, withAspect = true) =>
       JSON.stringify({
         contents: [{ parts: requestParts }],

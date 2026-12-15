@@ -13,6 +13,8 @@ class AarnaChatMessage {
   final List<Stone> recommendedStones;
   final List<Collection> recommendedCollections;
   final bool isLoading;
+  /// AI Studio link that makes the wall image Aarna was asked for ("is design ki 10x10 wall ki image bana do").
+  final String? renderLink;
 
   const AarnaChatMessage({
     required this.id,
@@ -22,6 +24,7 @@ class AarnaChatMessage {
     this.recommendedStones = const [],
     this.recommendedCollections = const [],
     this.isLoading = false,
+    this.renderLink,
   });
 
   AarnaChatMessage copyWith({
@@ -32,6 +35,7 @@ class AarnaChatMessage {
     List<Stone>? recommendedStones,
     List<Collection>? recommendedCollections,
     bool? isLoading,
+    String? renderLink,
   }) {
     return AarnaChatMessage(
       id: id ?? this.id,
@@ -41,6 +45,7 @@ class AarnaChatMessage {
       recommendedStones: recommendedStones ?? this.recommendedStones,
       recommendedCollections: recommendedCollections ?? this.recommendedCollections,
       isLoading: isLoading ?? this.isLoading,
+      renderLink: renderLink ?? this.renderLink,
     );
   }
 }
@@ -94,6 +99,7 @@ class AarnaAIService {
         isUser: false,
         timestamp: DateTime.now(),
         recommendedStones: resolveDesigns(data['designs'], catalogueStones),
+        renderLink: renderLinkFor(data['render']),
       );
     } on AarnaUnavailable {
       rethrow;
@@ -134,6 +140,23 @@ class AarnaAIService {
       if (stone != null && !out.contains(stone)) out.add(stone);
     }
     return out.take(6).toList();
+  }
+
+  /// Server `render` ({id, wall: {width, height, unit}, scene}) -> AI Studio in no-photo mode, design and size filled in.
+  @visibleForTesting
+  static String? renderLinkFor(Object? render) {
+    if (render is! Map || render['id'] == null) return null;
+    final wall = render['wall'];
+    String fmt(Object? v) => v is num ? (v == v.roundToDouble() ? v.toInt().toString() : v.toString()) : '';
+    final ok = wall is Map && fmt(wall['width']).isNotEmpty && fmt(wall['height']).isNotEmpty;
+    final w = ok ? fmt(wall['width']) : '10', h = ok ? fmt(wall['height']) : '10';
+    final unit = ok && wall['unit'] == 'm' ? 'm' : 'ft';
+    final scene = (render['scene'] as String?)?.trim();
+    return Uri(path: '/tools', queryParameters: {
+      'stoneId': render['id'].toString(),
+      'wall': '${w}x$h$unit',
+      'scene': '${scene == null || scene.isEmpty ? 'A feature wall' : scene}, $w x $h $unit wall',
+    }).toString();
   }
 
   /// Closes a reply that was cut off mid-sentence; complete replies are returned untouched.

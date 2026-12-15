@@ -126,3 +126,13 @@ test('bullets re-presenting an already shown design are dropped from the text', 
   assert.strictEqual(withoutRepeatBullets(text, ['Vegas'], [{ name: 'Kite' }], 'aur dikhao'), 'More ideas:\n- **Kite**: soft diamonds\nTry Live AR.');
   assert.strictEqual(withoutRepeatBullets(text, ['Vegas'], [{ name: 'Kite' }], 'tell me about vegas again'), text);
 });
+
+test('RENDER tag becomes a render request and is hidden from the text', () => {
+  const { parseReply } = require('../../api/aarna.js')._test;
+  const stones = [{ id: 'a', name: 'Grande Ledge' }, { id: 'b', name: 'Hexa' }];
+  const r = parseReply('Making it now.\n[[RENDER: D2 | 10 x 10 ft | living room wall]]', stones);
+  assert.equal(r.text, 'Making it now.');
+  assert.deepEqual(r.render, { id: 'b', name: 'Hexa', wall: { width: 10, height: 10, unit: 'ft' }, scene: 'living room wall' });
+  assert.equal(parseReply('Hi!', stones).render, null);
+  assert.equal(parseReply('x [[RENDER: D9 | 10 x 10 ft]]', stones).render, null); // unknown key
+});

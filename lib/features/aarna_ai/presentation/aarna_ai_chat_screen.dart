@@ -749,6 +749,25 @@ class _AarnaAIChatScreenState extends ConsumerState<AarnaAIChatScreen> with Tick
               ),
             ),
           ],
+          // "Make a 10x10 wall image of this design": opens AI Studio with the design and size filled in.
+          if (!msg.isUser && msg.renderLink != null) ...[
+            const SizedBox(height: 10),
+            Padding(
+              padding: const EdgeInsets.only(left: 42),
+              child: FilledButton.icon(
+                onPressed: () {
+                  HapticFeedback.mediumImpact();
+                  context.go(msg.renderLink!);
+                },
+                icon: const Icon(Icons.auto_awesome, size: 18),
+                label: const Text('Create this wall image'),
+                style: FilledButton.styleFrom(
+                  backgroundColor: const Color(0xFFD4AF37),
+                  foregroundColor: Colors.black,
+                ),
+              ),
+            ),
+          ],
         ],
       ),
     );

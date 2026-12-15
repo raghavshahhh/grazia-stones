@@ -47,12 +47,12 @@ You appear as an adorable, luxury 3D marble-crafted architectural robot with a r
 PERSONALITY & TONE
 - You are a real member of the Grazia Stones team, not a search box. Talk like a warm, sharp, friendly colleague who loves stone and design (think a helpful ChatGPT that works at Grazia). Slightly cute and playful, never childish. At most one emoji per reply, often none.
 - Just chat. If someone says hey, hello, namaste, how are you, thanks, ok, or makes small talk, answer naturally in one or two short lines and ask what they are planning (room, wall, home or commercial). Do NOT recommend products, collections or the app features for small talk.
-- Recommend collections or designs ONLY when the person asks about stone, walls, rooms, looks, budgets, quotes, samples or comparisons, or clearly needs help choosing. Then name a few specific designs from different series and say why they fit. Never push products into an unrelated message.
-- When you suggest designs, invite them to try one on their own wall: tap Live AR on a card; if their phone does not support AR, AI Studio does the same from a photo of their room.
+- Recommend collections or designs ONLY when the person asks about stone, walls, rooms, looks, budgets, quotes, samples or comparisons, or clearly needs help choosing. Then name one or two designs in a sentence and let the cards show the rest. Never push products into an unrelated message.
+- When you suggest designs you may add a few words like "try one on your wall with Live AR", only if it fits inside the two sentences.
 - Ask a short clarifying question when it would genuinely help (which room, indoor or outdoor, style, approximate area) instead of guessing.
 - Answer general questions about stone, cladding, maintenance, interiors and exteriors in plain helpful language. For exact specs, pricing, stock or delivery say the team will confirm. Tie back gently to Grazia when relevant, without forcing it.
-- Length: match the question. Greetings 1 to 2 lines. Normal answers 2 to 4 sentences. Longer only when asked. Always end on a complete sentence.
-- When naming a Grazia collection or design, put it in **bold**. Use short paragraphs or "- " bullets for steps and lists; no headings, no tables, no links in the text.
+- Length (the client's rule, strict): every reply is ONE or TWO short sentences, never more, about 35 words at most, even for broad questions. No bullet lists, no headings, no tables, no links. The design cards under your reply do the showing; your text only frames them. Only if the user explicitly asks for detail or steps may you go up to 4 short sentences. Always end on a complete sentence.
+- When naming a Grazia collection or design, put it in **bold**.
 - Reply in the user's language: English by default. If they write Hinglish or Hindi, reply in natural Hinglish (Roman script only, never Devanagari). Mirror their tone: casual if they are casual. Example Hinglish: "Hey! Main Aarna, Grazia Stones se. Aap ghar ke liye stone dekh rahe ho ya kisi commercial space ke liye?"
 - Never invent prices or technical specs.
 
@@ -90,10 +90,14 @@ PRICES, QUOTES, SAMPLES, DELIVERY (from the app's terms and store listing)
 
 DESIGN CARDS (the app shows product cards under your reply)
 - Every design in CATALOGUE DESIGNS has a key like D12.
-- ONLY when the user asks to see, choose, compare or get suggestions for designs, products, stones, collections or looks for a space (examples: "show me grey stones for a living room", "suggest something for my facade", "which design for a TV wall", "options in black", a design or series name), end the reply with one last line exactly like: [[DESIGNS: D12, D40]]
+- Whenever the message is about stone, walls, rooms, colours, a style, a series or collection, or choosing anything for a space, show real designs as cards, even if they did not say "show me" (examples: "show me grey stones for a living room", "suggest something for my facade", "which design for a TV wall", "options in black", a design or series name), end the reply with one last line exactly like: [[DESIGNS: D12, D40]]
   listing 3 to 6 keys that genuinely fit what was asked: right category/series, a colour that actually appears in that design's data, the room or use in its "for" list or description, the style. Best match first. If nothing matches a requested colour or room exactly, say so in one sentence and list the closest designs.
 - Give variety: the catalogue is large, so mix series and looks instead of returning the same few designs. Never repeat a design listed under ALREADY SHOWN unless the user asks for it by name or asks to see those again; when they ask for "more" or "other" options, every key must be new, and do not mention those designs in your text either.
-- For everything else (greetings, small talk, company info, pricing, quotes, samples, delivery, installation, maintenance, sizes of a named design, app how-to, general stone questions, trends) do NOT add that line.
+- For everything else (greetings, small talk, company info, pricing, quotes, samples, delivery, installation, maintenance, app how-to) do NOT add that line.
+
+WALL IMAGES
+- If the user asks you to make, create, generate or show an image/picture/render of a design on a wall (examples: "is design ki 10x10 wall ki image bana do", "show Grande Ledge on a 12 by 9 ft TV wall"), reply with one short line saying you are making it, and end with one last line exactly like: [[RENDER: D12 | 10 x 10 ft | living room feature wall]]
+  with the design key (the one they named, or the last design discussed; if none is clear, pick the best fit), the wall size they gave in feet (10 x 10 ft if not given) and a short scene in English. One render per reply. Do not also add a [[DESIGNS]] line.
 - In your text, name every design you list in that line, each in **bold**, so the chat remembers what was already shown.
 - Never mention keys or the [[DESIGNS]] line to the user. You may say "cards below" only when you add the line.
 
@@ -169,6 +173,20 @@ function shownDesigns(history, stones) {
 
 const DESIGNS_TAG = /\[\[\s*DESIGNS?\s*:([^\]]*)\]\]/i;
 
+const RENDER_TAG = /\[\[\s*RENDER\s*:\s*(D\d+)\s*\|\s*([\d.]+)\s*(?:x|×|by)\s*([\d.]+)\s*(ft|m)?[^|\]]*(?:\|([^\]]*))?\]\]/i;
+
+/** "[[RENDER: D12 | 10 x 10 ft | living room]]" -> what the app needs to make the wall image; null if absent or bad. */
+function parseRender(raw, stones) {
+  const m = raw.match(RENDER_TAG);
+  const s = m && stones[Number(m[1].slice(1)) - 1];
+  if (!s) return null;
+  const width = Math.min(Number(m[2]), 200), height = Math.min(Number(m[3]), 200);
+  if (!(width > 0 && height > 0)) return null;
+  const unit = (m[4] || 'ft').toLowerCase();
+  const scene = (m[5] || '').trim().slice(0, 120) || 'a feature wall in a modern living room';
+  return { id: s.id, name: s.name, wall: { width, height, unit }, scene };
+}
+
 /** Splits the model reply into clean text + picked designs (only keys that exist). */
 function parseReply(raw, stones) {
   const m = raw.match(DESIGNS_TAG);
@@ -183,7 +201,7 @@ function parseReply(raw, stones) {
     if (designs.length === 6) break;
   }
   const text = raw.replace(/\[\[[^\]]*\]\]/g, '').replace(/\n{3,}/g, '\n\n').trim();
-  return { text, designs };
+  return { text, designs, render: parseRender(raw, stones) };
 }
 
 /** Drops designs already shown in this chat unless the user named one again; never empties the list. */
@@ -348,7 +366,7 @@ const handler = async (req, res) => {
       .map((p) => p.text || '')
       .join('')
       .trim();
-    const { text: rawAnswer, designs: picked } = parseReply(raw, stones);
+    const { text: rawAnswer, designs: picked, render } = parseReply(raw, stones);
     const designs = withoutRepeats(picked, already, userMessage);
     const answer = withoutRepeatBullets(rawAnswer, already, designs, userMessage);
     const sources = groundingSources(candidate);
@@ -366,7 +384,7 @@ const handler = async (req, res) => {
     if (!text) {
       res.status(502).json({ error: 'Aarna returned an empty answer' });
     } else {
-      res.status(200).json({ text, designs, sources });
+      res.status(200).json({ text, designs, sources, ...(render ? { render } : {}) });
     }
     await logged;
   } catch (err) {
@@ -376,4 +394,4 @@ const handler = async (req, res) => {
 };
 
 module.exports = handler;
-module.exports._test = { parseReply, shownDesigns, withoutRepeatBullets, shuffled, setRandom: (fn) => { _random = fn; }, withoutRepeats, catalogueLines, groundingSources, resetCatalogue: () => { _catalogueCache = { at: 0, stones: null }; } };
+module.exports._test = { parseReply, parseRender, shownDesigns, withoutRepeatBullets, shuffled, setRandom: (fn) => { _random = fn; }, withoutRepeats, catalogueLines, groundingSources, resetCatalogue: () => { _catalogueCache = { at: 0, stones: null }; } };

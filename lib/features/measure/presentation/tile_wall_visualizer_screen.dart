@@ -479,6 +479,35 @@ class _TileWallVisualizerScreenState
           behavior: HitTestBehavior.translucent,
           child: Column(
             children: [
+              // Real photo of this wall from Gemini (client: the drawn 3D wall looks fake).
+              if (!_isFocusMode)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+                  child: SizedBox(
+                    width: double.infinity,
+                    child: FilledButton.icon(
+                      onPressed: _selectedStone == null
+                          ? null
+                          : () {
+                              HapticFeedback.mediumImpact();
+                              final w = _widthController.text.trim(), h = _heightController.text.trim();
+                              final unit = _unit == 'm' ? 'm' : 'ft';
+                              context.go(Uri(path: '/tools', queryParameters: {
+                                'stoneId': _selectedStone!.id,
+                                if (double.tryParse(w) != null && double.tryParse(h) != null) 'wall': '${w}x$h$unit',
+                                'scene': 'A modern living room feature wall, $w x $h $unit',
+                              }).toString());
+                            },
+                      icon: const Icon(Icons.auto_awesome, size: 18),
+                      label: const Text('See it as a real photo (AI)'),
+                      style: FilledButton.styleFrom(
+                        backgroundColor: const Color(0xFFD4AF37),
+                        foregroundColor: Colors.black,
+                        minimumSize: const Size.fromHeight(44),
+                      ),
+                    ),
+                  ),
+                ),
               // Dimension Controls & Wastage Header (Collapsed during focus mode)
               AnimatedCrossFade(
                 firstChild: _buildDimensionControls(palette, isDark),
