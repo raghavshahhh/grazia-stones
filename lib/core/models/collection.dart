@@ -258,18 +258,17 @@ class CatalogueNode {
   }
 }
 
-/// The client's catalogue PDFs (Dec 2026), in the order they were sent; shown above the older series boxes.
-/// A new PDF = one more entry here. Names are the PDF titles; the Cultured Volume sections follow its index page.
+/// The collections page, top level: the 7 boxes in the client's own list (Kanpur, Dec 2026), in that order.
+/// Each opens its series, each series its designs. Designer Signature is not on the list: it stays in search
+/// and the catalogue. A new box = one more entry here.
 const catalogueBooks = <CatalogueNode>[
-  CatalogueNode('Designers Choice Collection', groups: [CatalogueGroups.exclusivePatina]),
-  CatalogueNode('Grazia Gold Collection', groups: [CatalogueGroups.graziaGold]),
-  CatalogueNode('Premium 3D Cultured Collection', groups: [CatalogueGroups.premium3d]),
-  CatalogueNode('Designer Signature Collection', groups: [CatalogueGroups.designerSignature]),
-  CatalogueNode('Cultured Volume Series', children: [
-    CatalogueNode('Stone Series', groups: [CatalogueGroups.ledge, CatalogueGroups.designSurface]),
-    CatalogueNode('Brick Series', groups: [CatalogueGroups.brick]),
-    CatalogueNode('Designer Stones', groups: [CatalogueGroups.premiumCnc]),
-  ]),
+  CatalogueNode('Designer Choice', groups: [CatalogueGroups.exclusivePatina]),
+  CatalogueNode('Gold Collection', groups: [CatalogueGroups.graziaGold]),
+  CatalogueNode('Premium 3D Collection', groups: [CatalogueGroups.premium3d]),
+  CatalogueNode('Premium CNC Collection', groups: [CatalogueGroups.premiumCnc]),
+  CatalogueNode('Design Surface Collection', groups: [CatalogueGroups.designSurface]),
+  CatalogueNode('Brick Series', groups: [CatalogueGroups.brick]),
+  CatalogueNode('Ledge Series', groups: [CatalogueGroups.ledge]),
 ];
 
 // key = normalized DB name (without "series"/"collection"/"ledge"), then the

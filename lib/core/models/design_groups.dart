@@ -1,11 +1,10 @@
 import 'collection.dart';
 import 'stone.dart';
 
-/// The Collections tab's top level: the client's PDF collections, then the older series boxes
-/// (kept, nothing removed), then anything not in the catalogue yet.
+/// The Collections tab's top level: the client's 7 boxes, then collections added from admin that are not in
+/// the catalogue yet (hidden while empty).
 final List<CatalogueNode> catalogueRootBoxes = [
   ...catalogueBooks,
-  for (final g in CatalogueGroups.all) CatalogueNode.forGroup(g),
   const CatalogueNode(CatalogueGroups.more, groups: [CatalogueGroups.more]),
 ];
 

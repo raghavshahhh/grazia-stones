@@ -65,27 +65,27 @@ void main() {
     ]);
   });
 
-  test('PDF collections sit on top, in the order sent, and cover every live collection', () {
+  test('top level is the client\'s 7 boxes, in order, and each series lands in its box', () {
     expect(catalogueBooks.map((b) => b.title).toList(), [
-      'Designers Choice Collection',
-      'Grazia Gold Collection',
-      'Premium 3D Cultured Collection',
-      'Designer Signature Collection',
-      'Cultured Volume Series',
+      'Designer Choice',
+      'Gold Collection',
+      'Premium 3D Collection',
+      'Premium CNC Collection',
+      'Design Surface Collection',
+      'Brick Series',
+      'Ledge Series',
     ]);
     final all = [
       for (final n in ['Exclusive Collection', 'Grazia Gold Collection', 'Premium Surface Collection',
-          'Designer Signature Collection', 'Grande Ledge Series', 'Veines Series', 'Rustic Brick Series', 'Flora Series'])
+          'Grande Ledge Series', 'Veines Series', 'Rustic Brick Series', 'Flora Series'])
         _c(n),
     ];
     final covered = {for (final b in catalogueBooks) ...b.members(all).map((c) => c.name)};
     expect(covered, all.map((c) => c.name).toSet());
-    // Cultured Volume: Stone Series holds ledge + design-surface series, sections in index-page order
-    final cultured = catalogueBooks.last;
-    expect(cultured.children.map((c) => c.title), ['Stone Series', 'Brick Series', 'Designer Stones']);
-    expect(cultured.children.first.members(all).map((c) => c.name), ['Grande Ledge Series', 'Veines Series']);
-    // each single-design-set book opens exactly one collection
     expect(catalogueBooks.first.members(all).single.name, 'Exclusive Collection');
+    expect(catalogueBooks[3].members(all).single.name, 'Flora Series');
+    expect(catalogueBooks[5].members(all).single.name, 'Rustic Brick Series');
+    expect(catalogueBooks[6].members(all).single.name, 'Grande Ledge Series');
   });
 
   test('a collection added from admin, not in the PDFs, shows under More Collections', () {

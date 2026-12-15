@@ -311,7 +311,7 @@ class _CollectionListScreenState extends ConsumerState<CollectionListScreen> {
                        c.dimensionSpec.toLowerCase().contains(_searchQuery);
               }).toList();
 
-              // Top level: the client's PDF collections, then the older series boxes (kept, nothing removed).
+              // Top level: the client's 7 boxes (Kanpur list), then admin-added collections.
               // Inside a PDF book with sections (Cultured Volume Series): its section boxes.
               final List<CatalogueNode>? boxes = _searchQuery.isNotEmpty || nonTest.isEmpty
                   ? null

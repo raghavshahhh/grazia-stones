@@ -8,10 +8,10 @@ Stone _s(String id, String collection) => Stone.fromJson({'id': id, 'name': id, 
 void main() {
   test('designs line up per series inside a category, catalogue order; unknown series go to More', () {
     final stones = [_s('b1', 'Rustic Brick Series'), _s('h1', 'Hexa Series'), _s('b2', 'Colonial Brick Series'), _s('x', 'Moon Range')];
-    final cultured = catalogueBooks.firstWhere((n) => n.title == 'Cultured Volume Series');
-    final brick = cultured.children.firstWhere((n) => n.title == 'Brick Series');
+    final brick = catalogueBooks.firstWhere((n) => n.title == 'Brick Series');
     expect([for (final r in designRows(brick, stones)) r.title], ['Rustic Brick Series', 'Colonial Brick Series']);
-    expect(designRows(cultured, stones).expand((r) => r.stones).map((s) => s.id), containsAll(['b1', 'b2', 'h1']));
+    final cnc = catalogueBooks.firstWhere((n) => n.title == 'Premium CNC Collection');
+    expect(designRows(cnc, stones).single.stones.single.id, 'h1');
     final more = catalogueRootBoxes.last;
     expect(designRows(more, stones).single.stones.single.id, 'x');
   });
