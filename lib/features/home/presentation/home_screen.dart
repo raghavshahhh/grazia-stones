@@ -23,7 +23,6 @@ import 'package:grazia_stones/shared/widgets/grazia_bottom_nav.dart';
 import 'package:grazia_stones/core/providers/stone_providers.dart' show allStonesProvider;
 import 'package:grazia_stones/features/home/presentation/widgets/aarna_ai_prompt_pill.dart';
 import 'package:grazia_stones/shared/widgets/smart_stone_image.dart';
-import 'package:grazia_stones/shared/widgets/aarna_living_avatar.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 class HomeScreen extends ConsumerStatefulWidget {
@@ -242,22 +241,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             ),
           ),
         ),
+      // Client (Kanpur, Dec 2026): no Aarna button here (she has the gold button in the bottom bar);
+      // cart first, profile at the far right.
       actions: [
-          _buildAarnaAppBarActionBtn(palette, isDark),
-          // Profile moved here from the bottom bar (client, Kanpur Dec 2026). Theme switch lives in Profile.
-          _buildAppBarActionBtn(
-            icon: Icon(Icons.person_outline_rounded, color: palette.textPrimary, size: 21),
-            onTap: () {
-              HapticFeedback.lightImpact();
-              context.go('/profile');
-            },
-            palette: palette,
-          ),
-          _buildAppBarActionBtn(
-            icon: Icon(Icons.notifications_outlined, color: palette.textPrimary, size: 20),
-            onTap: () => _showNotificationsSheet(context, palette),
-            palette: palette,
-          ),
           Consumer(
             builder: (context, ref, _) {
               final cart = ref.watch(cartProvider);
@@ -291,6 +277,19 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                     : null,
               );
             },
+          ),
+          _buildAppBarActionBtn(
+            icon: Icon(Icons.notifications_outlined, color: palette.textPrimary, size: 20),
+            onTap: () => _showNotificationsSheet(context, palette),
+            palette: palette,
+          ),
+          _buildAppBarActionBtn(
+            icon: Icon(Icons.person_outline_rounded, color: palette.textPrimary, size: 21),
+            onTap: () {
+              HapticFeedback.lightImpact();
+              context.go('/profile');
+            },
+            palette: palette,
           ),
           const SizedBox(width: 8),
         ],
@@ -909,23 +908,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     );
   }
 
-  Widget _buildAarnaAppBarActionBtn(LuxuryPalette palette, bool isDark) {
-    return Padding(
-      key: HomeScreen.aarnaAnchorKey,
-      padding: const EdgeInsets.only(right: 6),
-      child: AarnaLivingAvatar(
-        size: 36,
-        pose: AarnaPose.idle,
-        showSparkle: true,
-        showOnlineBadge: true,
-        onTap: () {
-          HapticFeedback.lightImpact();
-          context.push('/aarna-ai');
-        },
-      ),
-    );
-  }
-
   // ── 0. Architectural Luxury Search Bar ──
   Widget _buildLuxurySearchBar(LuxuryPalette palette, bool isDark) {
     return GestureDetector(
@@ -1175,7 +1157,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     final isDark = ref.watch(themePaletteProvider.notifier).isDarkMode;
     return KeyedSubtree(
       key: _aarnaBannerKey,
+      // The app tour points at Aarna here now that the top-bar avatar is gone.
       child: AarnaAiPromptPill(
+        key: HomeScreen.aarnaAnchorKey,
         palette: palette,
         isDark: isDark,
         onTap: () {

@@ -188,12 +188,7 @@ class SimpleAIStudioScreen extends ConsumerStatefulWidget {
   /// `&colour=` index into the stone's images: the shade the user was looking at on the product page.
   final int? preSelectedColour;
 
-  /// No room photo: the wall is imagined from this text (Aarna's "make a 10x10 wall image", 3D visualizer).
-  final String? initialScene;
-  /// "10x10ft" / "3x2.5m": prefills the wall size.
-  final String? initialWall;
-
-  const SimpleAIStudioScreen({super.key, this.preSelectedStoneId, this.preSelectedColour, this.initialScene, this.initialWall});
+  const SimpleAIStudioScreen({super.key, this.preSelectedStoneId, this.preSelectedColour});
 
   @override
   ConsumerState<SimpleAIStudioScreen> createState() => _SimpleAIStudioScreenState();
@@ -241,19 +236,6 @@ class _SimpleAIStudioScreenState extends ConsumerState<SimpleAIStudioScreen> {
   final _jpegCache = Expando<Future<String>>();
   String? _statusNote;
 
-  // Optional wall size (Step 1). Sent to the AI so it can place the right number of pieces.
-  final _wallWidth = TextEditingController();
-  final _wallHeight = TextEditingController();
-  String _wallUnit = 'ft';
-  // Step 1 without a photo: describe the wall, Gemini imagines it (client, Kanpur Dec 2026).
-  late final _scene = TextEditingController(text: widget.initialScene ?? '');
-  static const scenePresets = [
-    'A modern living room TV wall, warm evening light',
-    'A luxury hotel lobby feature wall',
-    'A bedroom wall behind the bed, soft daylight',
-    'The front facade of an Indian villa, sunny day',
-  ];
-  bool get _sceneMode => _roomBytes == null && _scene.text.trim().isNotEmpty;
   String? _error;
   bool _showOriginal = false;
 
@@ -261,15 +243,6 @@ class _SimpleAIStudioScreenState extends ConsumerState<SimpleAIStudioScreen> {
   void initState() {
     super.initState();
     RenderEta.estimateMs().then((ms) => _estimateMs = ms);
-    final wall = RegExp(r'^([\d.]+)x([\d.]+)(ft|m)$').firstMatch(widget.initialWall ?? '');
-    if (wall != null) {
-      _wallWidth.text = wall[1]!;
-      _wallHeight.text = wall[2]!;
-      _wallUnit = wall[3]!;
-    } else if (widget.initialScene != null) {
-      _wallWidth.text = '10';
-      _wallHeight.text = '10';
-    }
     // Start empty so user can upload/select their own room and stone.
     // Only load stone into Step 2 if explicitly navigated with a preSelectedStoneId.
     if (widget.preSelectedStoneId != null) {
@@ -280,9 +253,6 @@ class _SimpleAIStudioScreenState extends ConsumerState<SimpleAIStudioScreen> {
   @override
   void didUpdateWidget(covariant SimpleAIStudioScreen oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (widget.initialScene != null && widget.initialScene != oldWidget.initialScene) {
-      _scene.text = widget.initialScene!;
-    }
     if (oldWidget.preSelectedStoneId != widget.preSelectedStoneId || oldWidget.preSelectedColour != widget.preSelectedColour) {
       if (widget.preSelectedStoneId != null) {
         _loadPreSelectedStone(widget.preSelectedStoneId!);
@@ -609,12 +579,12 @@ class _SimpleAIStudioScreenState extends ConsumerState<SimpleAIStudioScreen> {
   bool _needsLogin = false;
 
   Future<void> _generate() async {
-    if ((_roomBytes == null && !_sceneMode) || _designBytes == null) {
+    if (_roomBytes == null || _designBytes == null) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
-            _roomBytes == null && !_sceneMode
-                ? 'Add a room photo or describe the wall first (Step 1)'
+            _roomBytes == null
+                ? 'Please select or upload a room photo first (Step 1)'
                 : 'Please select or upload a stone design first (Step 2)',
             style: GoogleFonts.inter(color: Colors.white, fontSize: 13),
           ),
@@ -670,9 +640,8 @@ class _SimpleAIStudioScreenState extends ConsumerState<SimpleAIStudioScreen> {
 
     try {
       // Usually already done by _prewarm; otherwise both encode in parallel off the UI thread.
-      final scene = _sceneMode ? _scene.text.trim() : null;
       final images = await Future.wait([
-        if (scene == null) _jpegFor(_roomBytes!, roomMaxSide),
+        _jpegFor(_roomBytes!, roomMaxSide),
         _jpegFor(_designBytes!, designMaxSide),
       ]);
       encodedAt = watch.elapsedMilliseconds;
@@ -681,11 +650,10 @@ class _SimpleAIStudioScreenState extends ConsumerState<SimpleAIStudioScreen> {
       final data = await AIEndpointClient.post(
         '/api/generate-visualization',
         {
-          if (scene == null) 'image': images[0] else 'scene': scene,
-          'designImage': images.last,
+          'image': images[0],
+          'designImage': images[1],
           'stoneName': _preSelectedStoneName ?? 'Natural Stone',
           if (_preSelectedStoneSpec != null) 'designSpec': _preSelectedStoneSpec,
-          'wallSize': ?wallSizePayload(_wallWidth.text, _wallHeight.text, _wallUnit),
         },
         onSendProgress: (sent, total) {
           if (total <= 0 || !mounted || !_generating) return;
@@ -822,9 +790,6 @@ class _SimpleAIStudioScreenState extends ConsumerState<SimpleAIStudioScreen> {
   @override
   void dispose() {
     _scrollController.dispose();
-    _wallWidth.dispose();
-    _scene.dispose();
-    _wallHeight.dispose();
     super.dispose();
   }
 
@@ -850,7 +815,7 @@ class _SimpleAIStudioScreenState extends ConsumerState<SimpleAIStudioScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final canGenerate = (_roomBytes != null || _sceneMode) && _designBytes != null && !_generating;
+    final canGenerate = _roomBytes != null && _designBytes != null && !_generating;
     final palette = ref.watch(themePaletteProvider);
     final isDark = ref.watch(themePaletteProvider.notifier).isDarkMode;
     final accentGold = isDark ? const Color(0xFFD4AF37) : const Color(0xFF8B6B23);
@@ -1306,25 +1271,6 @@ class _SimpleAIStudioScreenState extends ConsumerState<SimpleAIStudioScreen> {
               palette: palette,
               isDark: isDark,
             ),
-            if (_roomBytes == null) ...[
-              const SizedBox(height: 10),
-              _SceneInput(
-                controller: _scene,
-                presets: scenePresets,
-                onChanged: () => setState(() {}),
-                palette: palette,
-                accent: accentGold,
-              ),
-            ],
-            const SizedBox(height: 10),
-            _WallSizeRow(
-              width: _wallWidth,
-              height: _wallHeight,
-              unit: _wallUnit,
-              onUnit: (u) => setState(() => _wallUnit = u),
-              palette: palette,
-              accent: accentGold,
-            ),
             const SizedBox(height: 14),
 
             // Slot 2: Your Design
@@ -1372,10 +1318,10 @@ class _SimpleAIStudioScreenState extends ConsumerState<SimpleAIStudioScreen> {
                     _generate();
                   } else {
                     HapticFeedback.lightImpact();
-                    String msg = 'Add a room photo (or describe the wall) and select a stone design';
-                    if (_roomBytes == null && !_sceneMode && _designBytes != null) {
-                      msg = 'Add a room photo or type what wall to imagine (Step 1)';
-                    } else if ((_roomBytes != null || _sceneMode) && _designBytes == null) {
+                    String msg = 'Please upload your room photo and select a stone design';
+                    if (_roomBytes == null && _designBytes != null) {
+                      msg = 'Please upload or select your room / wall photo (Step 1)';
+                    } else if (_roomBytes != null && _designBytes == null) {
                       msg = 'Please select a stone design (Step 2)';
                     }
                     ScaffoldMessenger.of(context).showSnackBar(
@@ -3092,150 +3038,6 @@ class _FullscreenStudioViewerState extends State<_FullscreenStudioViewer> {
           ],
         ),
       ),
-    );
-  }
-}
-
-/// Optional "Wall size" input under Step 1: width × height in ft or m.
-class _WallSizeRow extends StatelessWidget {
-  const _WallSizeRow({
-    required this.width,
-    required this.height,
-    required this.unit,
-    required this.onUnit,
-    required this.palette,
-    required this.accent,
-  });
-
-  final TextEditingController width;
-  final TextEditingController height;
-  final String unit;
-  final ValueChanged<String> onUnit;
-  final LuxuryPalette palette;
-  final Color accent;
-
-  @override
-  Widget build(BuildContext context) {
-    Widget field(TextEditingController c, String hint, String key) => Expanded(
-          child: TextField(
-            key: Key(key),
-            controller: c,
-            keyboardType: const TextInputType.numberWithOptions(decimal: true),
-            textInputAction: TextInputAction.next,
-            style: GoogleFonts.inter(fontSize: 13, color: palette.textPrimary),
-            decoration: InputDecoration(
-              isDense: true,
-              hintText: hint,
-              hintStyle: GoogleFonts.inter(fontSize: 13, color: palette.textTertiary),
-              contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
-              filled: true,
-              fillColor: palette.surfaceDark,
-              border: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide(color: palette.border)),
-              enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide(color: palette.border)),
-            ),
-          ),
-        );
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          'Wall size (optional) – helps the AI show the stone at real scale',
-          style: GoogleFonts.inter(fontSize: 11.5, color: palette.textSecondary),
-        ),
-        const SizedBox(height: 6),
-        Row(
-          children: [
-            field(width, 'Width', 'wall-width'),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 6),
-              child: Text('×', style: GoogleFonts.inter(fontSize: 14, color: palette.textSecondary)),
-            ),
-            field(height, 'Height', 'wall-height'),
-            const SizedBox(width: 8),
-            for (final u in const ['ft', 'm'])
-              Padding(
-                padding: const EdgeInsets.only(left: 4),
-                child: ChoiceChip(
-                  key: Key('wall-unit-$u'),
-                  label: Text(u, style: GoogleFonts.inter(fontSize: 12, fontWeight: FontWeight.w600)),
-                  selected: unit == u,
-                  selectedColor: accent.withValues(alpha: 0.2),
-                  onSelected: (_) => onUnit(u),
-                  visualDensity: VisualDensity.compact,
-                ),
-              ),
-          ],
-        ),
-      ],
-    );
-  }
-}
-
-
-
-/// Step 1 without a photo: type the wall to imagine, or tap a ready prompt.
-class _SceneInput extends StatelessWidget {
-  final TextEditingController controller;
-  final List<String> presets;
-  final VoidCallback onChanged;
-  final LuxuryPalette palette;
-  final Color accent;
-
-  const _SceneInput({
-    required this.controller,
-    required this.presets,
-    required this.onChanged,
-    required this.palette,
-    required this.accent,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          'No photo? Describe the wall and AI will imagine it',
-          style: GoogleFonts.inter(fontSize: 12, fontWeight: FontWeight.w600, color: palette.textSecondary),
-        ),
-        const SizedBox(height: 8),
-        TextField(
-          controller: controller,
-          onChanged: (_) => onChanged(),
-          maxLines: 2,
-          minLines: 1,
-          maxLength: 200,
-          style: GoogleFonts.inter(fontSize: 13, color: palette.textPrimary),
-          decoration: InputDecoration(
-            hintText: 'e.g. A 10 x 10 ft living room wall with a grey sofa',
-            hintStyle: GoogleFonts.inter(fontSize: 12.5, color: palette.textTertiary),
-            counterText: '',
-            filled: true,
-            fillColor: palette.surface,
-            contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-            border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: palette.border)),
-            enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: palette.border)),
-            focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: accent)),
-          ),
-        ),
-        const SizedBox(height: 8),
-        Wrap(
-          spacing: 6,
-          runSpacing: 6,
-          children: [
-            for (final p in presets)
-              ActionChip(
-                label: Text(p, style: GoogleFonts.inter(fontSize: 11, color: palette.textPrimary)),
-                backgroundColor: palette.surface,
-                side: BorderSide(color: controller.text == p ? accent : palette.border),
-                onPressed: () {
-                  controller.text = p;
-                  onChanged();
-                },
-              ),
-          ],
-        ),
-      ],
     );
   }
 }
