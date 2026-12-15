@@ -44,7 +44,8 @@ String? validateIndianMobile(String? v) {
   return RegExp(r'^[6-9]\d{9}$').hasMatch(local) ? null : 'Enter a valid 10-digit mobile number';
 }
 
-/// Phone OTP shows only once Supabase Auth has an SMS provider (Auth > Providers > Phone), so switching it on
+/// Phone OTP shows only once Supabase Auth has phone on (Auth > Providers > Phone, code delivered on WhatsApp by
+/// the Send SMS hook api/send-otp-whatsapp.js), so switching it on
 /// needs no app update. Any failure = hidden, never a dead "Send OTP" button.
 Future<bool> phoneLoginEnabled() async {
   try {
@@ -422,8 +423,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
                               !_phoneEnabled
                                   ? 'Sign in with Google or Apple in one tap. No password needed.'
                                   : _sentTo == null
-                                  ? 'Sign in with your mobile number. We will text you a one-time code, no password needed.'
-                                  : 'Enter the 6-digit code sent to +91 ${_digits(_sentTo!)}.',
+                                  ? 'Sign in with your mobile number. We will send a one-time code on WhatsApp, no password needed.'
+                                  : 'Enter the 6-digit code sent on WhatsApp to +91 ${_digits(_sentTo!)}.',
                               style: GoogleFonts.inter(
                                 fontSize: 13,
                                 color: Colors.white.withValues(alpha: 0.72),
@@ -527,8 +528,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
                                   ),
                                   const SizedBox(height: 20),
                                   GraziaButton(
-                                    label: 'Send OTP',
-                                    icon: Icons.sms_outlined,
+                                    label: 'Get OTP on WhatsApp',
+                                    icon: Icons.chat_outlined,
                                     onPressed: _isLoading ? null : _sendCode,
                                     isLoading: _isLoading,
                                   ),

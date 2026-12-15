@@ -395,7 +395,8 @@ module.exports = async function handler(req, res) {
       usedModel = model;
       let networkError = false;
       // A model that rejects imageConfig or image-only (400) is asked once more the old way.
-      for (const body of [imageOnlyBody, makeBody(['IMAGE'], false), null]) {
+      // Without an aspect ratio the no-aspect retry would be the same request again, so it is skipped.
+      for (const body of [imageOnlyBody, ...(aspectRatio ? [makeBody(['IMAGE'], false)] : []), null]) {
         try {
           geminiRes = await fetch(geminiUrl(model), {
             method: 'POST',
