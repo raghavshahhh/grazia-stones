@@ -73,9 +73,6 @@ class _LiveAIScreenState extends ConsumerState<LiveAIScreen> {
   // Wall tracking state (from AR engine)
   String _wallState = 'SEARCHING';
   Timer? _wallStateTimer;
-  // Live material estimate beside the camera (see _refreshEstimate); tapping it opens the full card.
-  Timer? _estimateTimer;
-  Map<String, dynamic>? _liveEstimate;
   // Why ARCore is not tracking right now (dark room, fast motion...), shown instead of the wall hint.
   String? _trackingIssue;
   StreamSubscription<String>? _trackingSub;
@@ -132,7 +129,6 @@ class _LiveAIScreenState extends ConsumerState<LiveAIScreen> {
       final issue = state == 'TRACKING' ? null : state;
       if (mounted && issue != _trackingIssue) setState(() => _trackingIssue = issue);
     });
-    _estimateTimer = Timer.periodic(const Duration(seconds: 2), (_) => _refreshEstimate());
     _wallStateTimer = Timer.periodic(const Duration(milliseconds: 200), (_) async {
       if (!mounted) return;
       if (!_cameraReady) return;
@@ -223,7 +219,6 @@ class _LiveAIScreenState extends ConsumerState<LiveAIScreen> {
   void dispose() {
     _stonePageController.dispose();
     _wallStateTimer?.cancel();
-    _estimateTimer?.cancel();
     _trackingSub?.cancel();
     ARCameraView.brushMode.removeListener(_onBrushModeChanged);
     ARCameraView.calibrationTaps.removeListener(_onCalibrationTaps);
@@ -794,66 +789,6 @@ class _LiveAIScreenState extends ConsumerState<LiveAIScreen> {
     return (width, height);
   }
 
-  /// Recomputes the estimate for the wall scanned so far, every 2 s while the plain AR view shows.
-  Future<void> _refreshEstimate() async {
-    if (!mounted || !_cameraReady || widget.measureOnly || _quantityResult != null) return;
-    final dims = _tileDimensionsMm();
-    final result = dims == null
-        ? null
-        : await ARCameraView.calculateTileQuantity(
-            tileWidth: dims.$1,
-            tileHeight: dims.$2,
-            tileUnit: 'mm',
-            wastagePercent: 15.0,
-          );
-    if (!mounted) return;
-    final area = (result?['wallArea'] as num?)?.toDouble() ?? 0;
-    final next = area >= 0.3 ? result : null; // a few mesh cells is not a wall yet
-    if (next?['recommendedQuantity'] != _liveEstimate?['recommendedQuantity'] ||
-        next?['wallArea'] != _liveEstimate?['wallArea']) {
-      setState(() => _liveEstimate = next);
-    }
-  }
-
-  /// Live material estimate (area scanned so far, pieces with wastage); tap for the full quantity card.
-  Widget _buildEstimatePill() {
-    final r = _liveEstimate!;
-    final unit = r['unit']?.toString() ?? 'm';
-    return GestureDetector(
-      onTap: () {
-        HapticFeedback.selectionClick();
-        setState(() => _quantityResult = r);
-      },
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-        decoration: BoxDecoration(
-          color: Colors.black.withValues(alpha: 0.55),
-          borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: AppColors.goldWarm.withValues(alpha: 0.45)),
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.end,
-          children: [
-            Text(
-              '${r['recommendedQuantity']} pcs',
-              style: const TextStyle(
-                color: AppColors.goldWarm,
-                fontSize: 12.5,
-                fontWeight: FontWeight.w800,
-                fontFamily: 'Inter',
-              ),
-            ),
-            Text(
-              '${(r['wallArea'] as num).toStringAsFixed(1)} $unit²',
-              style: TextStyle(color: Colors.white.withValues(alpha: 0.8), fontSize: 9.5, fontFamily: 'Inter'),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
   void _calculateQuantity() async {
     final dims = _tileDimensionsMm();
     if (dims == null) return;
@@ -1106,10 +1041,8 @@ class _LiveAIScreenState extends ConsumerState<LiveAIScreen> {
         label = switch (_placementScale) {
           // The wall distance is measured; no product's texture-repeat size is (all catalogue patch sizes are
           // estimates, docs/AR_PRODUCT_SCALE_REQUIREMENTS.md), so never claim "true size" for the stone.
-          'measured' when _placementSurface == 'a4_reference' && _liveDistance > 0 =>
-            'A4 found · wall ${_liveDistance.toStringAsFixed(2)} m · stone size est.',
-          'measured' when _liveDistance > 0 => 'Wall ${_liveDistance.toStringAsFixed(2)} m measured · stone size est.',
-          'measured' => 'Wall measured · stone size est.',
+          // Client (Kanpur Dec 2026): less text on the camera; distance details stay in the info card.
+          'measured' => 'Wall measured',
           'user' => 'Sized from your measurement',
           _ => 'Wall detected',
         };
@@ -2111,7 +2044,7 @@ class _LiveAIScreenState extends ConsumerState<LiveAIScreen> {
                               ),
                             ),
                           ),
-                          if (_liveEstimate != null) ...[const SizedBox(width: 8), _buildEstimatePill()],
+                          // Live pieces/area pill removed: too much on screen (client, Kanpur Dec 2026).
                           const SizedBox(width: 4),
                           GestureDetector(
                             onTap: () => _setPanelOpen(!_panelOpen),
