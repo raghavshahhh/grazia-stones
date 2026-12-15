@@ -367,7 +367,8 @@ class Aarna3DViewState extends State<Aarna3DView> with WidgetsBindingObserver, A
       AarnaFraming.head => ('8deg 84deg 1.72m', '0m 0.63m 0m', '28deg'),
     };
     final controls = interactive
-        ? 'camera-controls disable-zoom disable-pan min-camera-orbit="-35deg 68deg auto" max-camera-orbit="35deg 96deg auto"'
+        // Full turn with a finger (client, Dec 2026: "see her all round"); a little up/down, no zoom or pan.
+        ? 'camera-controls disable-zoom disable-pan min-camera-orbit="-Infinity 45deg auto" max-camera-orbit="Infinity 110deg auto"'
         : '';
     return '''
 <!doctype html><html><head><meta charset="utf-8">
@@ -403,8 +404,8 @@ m.addEventListener('load',()=>{idle();scheduleBlink();AarnaBridge.postMessage('r
 // One-shot clips (Wave, Hop, Blink) all return to the idle loop.
 m.addEventListener('finished',idle);
 m.addEventListener('click',()=>{peek();AarnaBridge.postMessage('tap');});
-// After a drag she springs back to the rest view instead of staying turned.
-let back;m.addEventListener('camera-change',e=>{if(e.detail.source==='user-interaction'&&!searching){clearTimeout(back);back=setTimeout(()=>{m.cameraOrbit=home;},900);}});
+// After a drag she stays turned for a few seconds so she can be looked at, then springs back to the rest view.
+let back;m.addEventListener('camera-change',e=>{if(e.detail.source==='user-interaction'&&!searching){clearTimeout(back);back=setTimeout(()=>{m.cameraOrbit=home;},4000);}});
 </script></body></html>''';
   }
 }
