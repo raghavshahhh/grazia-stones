@@ -2,14 +2,15 @@ import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:grazia_stones/core/constants/app_colors.dart';
 import 'package:grazia_stones/shared/theme/theme_provider.dart';
 
-/// Floating capsule nav (Home, Collections, AI Studio, Profile) plus a separate round gold
-/// Live AR hero button on its right.
+/// Floating capsule nav (Home, Collections, AI Studio, Live AR) plus a separate round gold
+/// Aarna AI hero button on its right (client, Kanpur Dec 2026). Profile moved to the home top bar.
 ///
 /// [currentIndex] / [onTap] use the shell's tab indices: 0 home, 1 collections, 2 AI studio,
-/// 3 Live AR (the round button), 4 profile.
+/// 3 Live AR, 4 profile (no pill; reached from the top bar).
 class GraziaBottomNav extends ConsumerStatefulWidget {
   static final GlobalKey aiStudioKey = GlobalKey();
   static final GlobalKey collectionsKey = GlobalKey();
@@ -40,7 +41,7 @@ class _GraziaBottomNavState extends ConsumerState<GraziaBottomNav> {
     const _NavItem(tab: 0, icon: Icons.home_rounded, label: 'Home'),
     _NavItem(tab: 1, icon: Icons.grid_view_rounded, label: 'Collections', key: GraziaBottomNav.collectionsKey),
     _NavItem(tab: 2, icon: Icons.auto_awesome_rounded, label: 'AI Studio', key: GraziaBottomNav.aiStudioKey),
-    const _NavItem(tab: 4, icon: Icons.person_rounded, label: 'Profile'),
+    _NavItem(tab: 3, icon: Icons.view_in_ar_rounded, label: 'Live AR', key: GraziaBottomNav.arKey),
   ];
 
   static const _anim = Duration(milliseconds: 250);
@@ -87,7 +88,6 @@ class _GraziaBottomNavState extends ConsumerState<GraziaBottomNav> {
     final palette = ref.watch(themePaletteProvider);
     final isDark = ref.watch(themePaletteProvider.notifier).isDarkMode;
     final selectedSlot = _items.indexWhere((i) => i.tab == widget.currentIndex);
-    final arSelected = widget.currentIndex == GraziaBottomNav.arTabIndex;
     const h = GraziaBottomNav.barHeight;
 
     // heightFactor 1: size to the dock itself. Without it Align fills the whole screen height, so the
@@ -154,7 +154,7 @@ class _GraziaBottomNavState extends ConsumerState<GraziaBottomNav> {
                                         child: AnimatedOpacity(
                                           duration: _anim,
                                           curve: Curves.easeOutCubic,
-                                          // On Live AR no pill tab is selected; the round button shows it.
+                                          // On Profile no pill tab is selected.
                                           opacity: selectedSlot < 0 ? 0 : 1,
                                           child: DecoratedBox(
                                             decoration: BoxDecoration(
@@ -195,11 +195,13 @@ class _GraziaBottomNavState extends ConsumerState<GraziaBottomNav> {
                   ),
                   const SizedBox(width: 10),
                   _ArButton(
-                    key: _ownsKeys ? GraziaBottomNav.arKey : null,
                     size: h,
-                    selected: arSelected,
+                    selected: false,
                     isDark: isDark,
-                    onTap: () => _select(GraziaBottomNav.arTabIndex),
+                    onTap: () {
+                      HapticFeedback.selectionClick();
+                      context.push('/aarna-ai');
+                    },
                   ),
                 ],
               ),
@@ -294,7 +296,7 @@ class _ArButton extends StatelessWidget {
   final VoidCallback onTap;
 
   const _ArButton({
-    super.key,
+
     required this.size,
     required this.selected,
     required this.isDark,
@@ -306,7 +308,7 @@ class _ArButton extends StatelessWidget {
     return Semantics(
       button: true,
       selected: selected,
-      label: 'Live AR',
+      label: 'Aarna AI',
       excludeSemantics: true,
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 250),
@@ -343,7 +345,7 @@ class _ArButton extends StatelessWidget {
           child: InkWell(
             onTap: onTap,
             child: const Center(
-              child: Icon(Icons.view_in_ar_rounded, size: 28, color: Colors.white),
+              child: Icon(Icons.auto_awesome, size: 26, color: Colors.white),
             ),
           ),
         ),

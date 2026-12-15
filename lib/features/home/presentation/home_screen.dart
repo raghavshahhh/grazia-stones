@@ -244,15 +244,12 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         ),
       actions: [
           _buildAarnaAppBarActionBtn(palette, isDark),
+          // Profile moved here from the bottom bar (client, Kanpur Dec 2026). Theme switch lives in Profile.
           _buildAppBarActionBtn(
-            icon: Icon(
-              isDark ? Icons.light_mode_outlined : Icons.dark_mode_outlined,
-              color: palette.primary,
-              size: 19,
-            ),
+            icon: Icon(Icons.person_outline_rounded, color: palette.textPrimary, size: 21),
             onTap: () {
               HapticFeedback.lightImpact();
-              ref.read(themePaletteProvider.notifier).toggleTheme();
+              context.go('/profile');
             },
             palette: palette,
           ),
@@ -357,6 +354,24 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                         child: FadeInStagger(
                           index: 1,
                           child: _buildArchitecturalPortals(palette),
+                        ),
+                      ),
+
+                      // Wall Measure Ruler: kept, but out of the way (client, Kanpur Dec 2026).
+                      SliverToBoxAdapter(
+                        child: Align(
+                          alignment: Alignment.centerRight,
+                          child: Padding(
+                            padding: const EdgeInsets.only(right: 12, top: 4),
+                            child: TextButton.icon(
+                              onPressed: () => context.push('/ar-measure'),
+                              icon: Icon(Icons.straighten_rounded, size: 15, color: palette.textTertiary),
+                              label: Text(
+                                'Wall measure ruler',
+                                style: GoogleFonts.inter(fontSize: 11.5, color: palette.textTertiary),
+                              ),
+                            ),
+                          ),
                         ),
                       ),
 
@@ -1016,11 +1031,12 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         'icon': Icons.grid_goldenratio_rounded,
         'route': '/measure/tile-visualizer',
       },
+      // Wall Measure Ruler moved to a small link under the collections banner (client: keep it, not up front).
       {
-        'title': 'Wall Measure\nRuler',
-        'badge': 'RULER',
-        'icon': Icons.straighten_rounded,
-        'route': '/ar-measure',
+        'title': 'Get a\nQuote',
+        'badge': 'QUOTE',
+        'icon': Icons.request_quote_outlined,
+        'route': '/quotes/new',
       },
       {
         'title': 'Real Stone\nSample Kit',
@@ -1071,37 +1087,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
 
         // Catalogue + walkthrough strips removed at the client's request (Dec 2026).
 
-        const SizedBox(height: 20),
-
-        // ── Asian Paints Style: "Services right away!" Section ──
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                'Grazia Architectural Services',
-                style: GoogleFonts.inter(
-                  fontSize: 11,
-                  fontWeight: FontWeight.w600,
-                  color: goldAccent,
-                  letterSpacing: 0.6,
-                ),
-              ),
-              const SizedBox(height: 2),
-              Text(
-                'Services right away!',
-                style: GoogleFonts.playfairDisplay(
-                  fontSize: 20,
-                  fontWeight: FontWeight.w700,
-                  color: palette.textPrimary,
-                ),
-              ),
-              const SizedBox(height: 10),
-              _buildTurnkeyServiceCard(palette, isDark, goldAccent),
-            ],
-          ),
-        ),
+        // "Services right away!" (bespoke stone banner) removed at the client's request (Kanpur, Dec 2026).
       ],
     );
   }
@@ -1180,130 +1166,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               ),
             ],
           ),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildTurnkeyServiceCard(LuxuryPalette palette, bool isDark, Color goldAccent) {
-    return ApplePressable(
-      onTap: () {
-        HapticFeedback.lightImpact();
-        context.push('/quotes/new');
-      },
-      child: Container(
-        decoration: BoxDecoration(
-          color: isDark ? const Color(0xFF1B1814) : Colors.white,
-          borderRadius: BorderRadius.circular(20),
-          border: Border.all(
-            color: isDark ? goldAccent.withValues(alpha: 0.25) : const Color(0xFFEDE8E0),
-          ),
-          boxShadow: [
-            BoxShadow(
-              color: isDark ? Colors.black45 : const Color(0xFF2C2416).withValues(alpha: 0.06),
-              blurRadius: 16,
-              offset: const Offset(0, 6),
-            ),
-          ],
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            // Architectural living room showcase image with subtle overlay
-            ClipRRect(
-              borderRadius: const BorderRadius.vertical(top: Radius.circular(19)),
-              child: SizedBox(
-                height: 145,
-                width: double.infinity,
-                child: Stack(
-                  fit: StackFit.expand,
-                  children: [
-                    Image.asset(
-                      'assets/ar_textures/ex_midnight_scallop_mosaic.jpg',
-                      fit: BoxFit.cover,
-                      alignment: Alignment.center,
-                    ),
-                    Container(
-                      decoration: BoxDecoration(
-                        gradient: LinearGradient(
-                          begin: Alignment.topCenter,
-                          end: Alignment.bottomCenter,
-                          colors: [
-                            Colors.transparent,
-                            Colors.black.withValues(alpha: 0.65),
-                          ],
-                        ),
-                      ),
-                    ),
-                    Positioned(
-                      left: 12,
-                      bottom: 10,
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3.5),
-                        decoration: BoxDecoration(
-                          color: Colors.black.withValues(alpha: 0.60),
-                          borderRadius: BorderRadius.circular(10),
-                          border: Border.all(color: Colors.white24),
-                        ),
-                        child: Text(
-                          'Hassle-free architectural stone execution',
-                          style: GoogleFonts.inter(
-                            fontSize: 10,
-                            fontWeight: FontWeight.w500,
-                            color: Colors.white,
-                          ),
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-            Padding(
-              padding: const EdgeInsets.all(14),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'Bespoke Stone Cladding Service',
-                          style: GoogleFonts.playfairDisplay(
-                            fontSize: 16,
-                            fontWeight: FontWeight.w700,
-                            color: palette.textPrimary,
-                          ),
-                        ),
-                        const SizedBox(height: 2),
-                        Text(
-                          'From 3D design to site handover in natural stone',
-                          style: GoogleFonts.inter(
-                            fontSize: 11,
-                            color: palette.textSecondary,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  Container(
-                    width: 32,
-                    height: 32,
-                    decoration: BoxDecoration(
-                      color: isDark ? Colors.white12 : const Color(0xFFF4EFE6),
-                      shape: BoxShape.circle,
-                    ),
-                    child: Icon(
-                      Icons.arrow_forward_ios_rounded,
-                      size: 13,
-                      color: goldAccent,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ],
         ),
       ),
     );

@@ -23,14 +23,14 @@ void main() {
     return taps;
   }
 
-  testWidgets('pill tabs and AR button map to shell tab indices', (tester) async {
+  testWidgets('pill tabs map to shell tab indices; Profile left the bar, Aarna has the round button', (tester) async {
     final taps = await pump(tester);
     await tester.tap(find.bySemanticsLabel('Collections'));
     await tester.tap(find.bySemanticsLabel('AI Studio'));
-    await tester.tap(find.bySemanticsLabel('Profile'));
     await tester.tap(find.bySemanticsLabel('Live AR'));
-    expect(taps, [1, 2, 4, GraziaBottomNav.arTabIndex]);
-    expect(find.text('AR'), findsNothing); // AR lives in the round button, not the pill
+    expect(taps, [1, 2, GraziaBottomNav.arTabIndex]);
+    expect(find.bySemanticsLabel('Profile'), findsNothing); // moved to the home top bar
+    expect(find.bySemanticsLabel('Aarna AI'), findsOneWidget);
   });
 
   testWidgets('AR selected state + 1.3 text scale on a narrow phone render without overflow', (tester) async {

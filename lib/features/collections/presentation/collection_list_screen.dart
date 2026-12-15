@@ -19,56 +19,49 @@ final collectionsProvider = FutureProvider.autoDispose<List<Collection>>((ref) a
 });
 
 class CollectionListScreen extends ConsumerStatefulWidget {
-  const CollectionListScreen({super.key});
+  /// Titles of the open boxes, outermost first (`/collections/box?p=..&p=..`). Empty = top level.
+  final List<String> path;
+  const CollectionListScreen({super.key, this.path = const []});
 
   @override
   ConsumerState<CollectionListScreen> createState() => _CollectionListScreenState();
 }
 
+/// The top-level boxes: the client's PDF collections, then the older series boxes (kept, nothing removed).
+final List<CatalogueNode> _rootBoxes = [
+  ...catalogueBooks,
+  for (final g in CatalogueGroups.all) CatalogueNode.forGroup(g),
+  const CatalogueNode(CatalogueGroups.more, groups: [CatalogueGroups.more]),
+];
+
+/// Resolve [titles] to nodes; stops at the first unknown title.
+List<CatalogueNode> _resolve(List<String> titles) {
+  final out = <CatalogueNode>[];
+  var level = _rootBoxes;
+  for (final t in titles) {
+    final n = level.where((n) => n.title == t).firstOrNull;
+    if (n == null) break;
+    out.add(n);
+    level = n.children;
+  }
+  return out;
+}
+
 class _CollectionListScreenState extends ConsumerState<CollectionListScreen> {
-  /// Open boxes, outermost first. Empty = the top-level collections page.
-  List<CatalogueNode> _path = const [];
+  late final List<CatalogueNode> _path = _resolve(widget.path);
   String _searchQuery = '';
   final TextEditingController _searchController = TextEditingController();
 
-  final ScrollController _scrollController = ScrollController();
-
-  final List<String> _categories = ['All', ...CatalogueGroups.all];
-  late final Map<String, GlobalKey> _chipKeys = {for (final c in _categories) c: GlobalKey()};
-
-  /// The chip matching the open box ('All' at the top level, null inside a PDF book).
-  String? get _selectedChip {
-    if (_path.isEmpty) return 'All';
-    final n = _path.last;
-    return _path.length == 1 && n.children.isEmpty && n.groups.length == 1 && n.title == CatalogueGroups.boxTitle(n.groups.first)
-        ? n.groups.first
-        : null;
-  }
-
-  /// Select a chip: 'All' or one legacy group.
-  void _select(String cat) => _go(cat == 'All' ? const [] : [CatalogueNode.forGroup(cat)]);
-
-  /// Open a box one level deeper; back returns to its parent.
-  void _open(CatalogueNode node) => _go([..._path, node]);
-
-  void _back() => _go(_path.sublist(0, _path.length - 1));
-
-  /// Show [path], keep the selected chip on screen and go back to the top.
-  void _go(List<CatalogueNode> path) {
-    setState(() => _path = path);
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      final chip = _chipKeys[_selectedChip]?.currentContext;
-      if (chip != null) Scrollable.ensureVisible(chip, alignment: 0.5, duration: const Duration(milliseconds: 250));
-      if (_scrollController.hasClients) {
-        _scrollController.animateTo(0, duration: const Duration(milliseconds: 250), curve: Curves.easeOut);
-      }
-    });
-  }
+  /// Each box is its own page, so system back / swipe returns to the parent
+  /// at the same scroll position (the old in-page state jumped to the top).
+  void _open(CatalogueNode node) => context.push(Uri(
+        path: '/collections/box',
+        queryParameters: {'p': [for (final n in _path) n.title, node.title]},
+      ).toString());
 
   @override
   void dispose() {
     _searchController.dispose();
-    _scrollController.dispose();
     super.dispose();
   }
 
@@ -78,22 +71,17 @@ class _CollectionListScreenState extends ConsumerState<CollectionListScreen> {
     final collectionsAsync = ref.watch(collectionsProvider);
     final listed = collectionsAsync.valueOrNull?.where((c) => c.isListed).toList();
     final inGroup = _path.isNotEmpty;
-    // Inside a box count only its series (it said '37 Collections & Series' on every level).
+    final title = inGroup ? _path.last.title : 'Collections';
+    // Where am I: "Collections › Cultured Volume Series" above the title.
+    final trail = ['Collections', for (final n in _path.take(_path.length - 1)) n.title].join('  ›  ');
+    // Inside a box count only its series.
     final listedCount = listed == null ? null : (inGroup ? _path.last.members(listed).length : listed.length);
 
-    // Inside a box back goes up one level (series -> its book -> collections), not out of the tab.
-    return PopScope(
-      canPop: !inGroup,
-      onPopInvokedWithResult: (didPop, _) {
-        if (!didPop && inGroup) _back();
-      },
-      child: Scaffold(
+    return Scaffold(
       backgroundColor: palette.background,
       body: CustomScrollView(
-        controller: _scrollController,
         physics: const BouncingScrollPhysics(),
         slivers: [
-          // App Bar with prominent expanded header and pinned compact title on scroll
           SliverAppBar(
             backgroundColor: palette.background,
             surfaceTintColor: Colors.transparent,
@@ -106,7 +94,7 @@ class _CollectionListScreenState extends ConsumerState<CollectionListScreen> {
             leading: inGroup
                 ? IconButton(
                     tooltip: 'Back',
-                    onPressed: _back,
+                    onPressed: () => context.pop(),
                     icon: Icon(Icons.arrow_back_ios_new_rounded, color: palette.textPrimary, size: 18),
                   )
                 : null,
@@ -143,12 +131,12 @@ class _CollectionListScreenState extends ConsumerState<CollectionListScreen> {
                   child: SafeArea(
                     bottom: false,
                     child: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 20),
+                      padding: EdgeInsets.only(left: inGroup ? 56 : 20, right: 20),
                       child: Stack(
                         children: [
-                          // Expanded large header with title + subtitle
                           Positioned(
-                            left: 0,
+                            left: inGroup ? -36 : 0,
+                            right: 0,
                             bottom: 14,
                             child: Opacity(
                               opacity: t,
@@ -156,8 +144,24 @@ class _CollectionListScreenState extends ConsumerState<CollectionListScreen> {
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
+                                  if (inGroup) ...[
+                                    Text(
+                                      trail.toUpperCase(),
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: GoogleFonts.inter(
+                                        fontSize: 10.5,
+                                        fontWeight: FontWeight.w600,
+                                        color: palette.textTertiary,
+                                        letterSpacing: 1.2,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 4),
+                                  ],
                                   Text(
-                                    inGroup ? _path.last.title : 'Collections',
+                                    title,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
                                     style: GoogleFonts.playfairDisplay(
                                       fontSize: inGroup ? 24 : 30,
                                       fontWeight: FontWeight.w700,
@@ -178,9 +182,10 @@ class _CollectionListScreenState extends ConsumerState<CollectionListScreen> {
                               ),
                             ),
                           ),
-                          // Collapsed compact title (visible in app bar when scrolled)
+                          // Compact title when scrolled: the open box, not always "Collections".
                           Positioned(
                             left: 0,
+                            right: 48,
                             top: 0,
                             bottom: 0,
                             child: Align(
@@ -188,7 +193,9 @@ class _CollectionListScreenState extends ConsumerState<CollectionListScreen> {
                               child: Opacity(
                                 opacity: (1.0 - t * 2.0).clamp(0.0, 1.0),
                                 child: Text(
-                                  'Collections',
+                                  title,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
                                   style: GoogleFonts.playfairDisplay(
                                     fontSize: 20,
                                     fontWeight: FontWeight.w700,
@@ -207,10 +214,10 @@ class _CollectionListScreenState extends ConsumerState<CollectionListScreen> {
             ),
           ),
 
-          // Search Field
+          // Search Field (the All / Grazia / Exclusive... chip strip was removed on the client's request)
           SliverToBoxAdapter(
             child: Padding(
-              padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
+              padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
               child: Container(
                 decoration: BoxDecoration(
                   color: palette.surface,
@@ -238,55 +245,6 @@ class _CollectionListScreenState extends ConsumerState<CollectionListScreen> {
                     contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
                   ),
                 ),
-              ),
-            ),
-          ),
-
-          // Category Chips
-          SliverToBoxAdapter(
-            child: Container(
-              height: 40,
-              margin: const EdgeInsets.only(bottom: 12),
-              child: ListView.builder(
-                scrollDirection: Axis.horizontal,
-                padding: const EdgeInsets.symmetric(horizontal: 16),
-                itemCount: _categories.length,
-                itemBuilder: (context, i) {
-                  final cat = _categories[i];
-                  final isSelected = _selectedChip == cat;
-                  return Padding(
-                    key: _chipKeys[cat],
-                    padding: const EdgeInsets.only(right: 8),
-                    child: GestureDetector(
-                      onTap: () {
-                        HapticFeedback.selectionClick();
-                        _select(cat);
-                      },
-                      child: AnimatedContainer(
-                        duration: const Duration(milliseconds: 200),
-                        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                        decoration: BoxDecoration(
-                          color: isSelected ? palette.primary : palette.surface,
-                          borderRadius: BorderRadius.circular(20),
-                          border: Border.all(
-                            color: isSelected ? palette.primary : palette.border,
-                            width: 1,
-                          ),
-                        ),
-                        child: Center(
-                          child: Text(
-                            cat,
-                            style: GoogleFonts.inter(
-                              fontSize: 12,
-                              fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
-                              color: isSelected ? Colors.black : palette.textSecondary,
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-                  );
-                },
               ),
             ),
           ),
@@ -362,11 +320,7 @@ class _CollectionListScreenState extends ConsumerState<CollectionListScreen> {
               final List<CatalogueNode>? boxes = _searchQuery.isNotEmpty || nonTest.isEmpty
                   ? null
                   : _path.isEmpty
-                      ? [
-                          ...catalogueBooks,
-                          for (final g in CatalogueGroups.all) CatalogueNode.forGroup(g),
-                          const CatalogueNode(CatalogueGroups.more, groups: [CatalogueGroups.more]),
-                        ]
+                      ? _rootBoxes
                       : _path.last.children.isNotEmpty
                           ? _path.last.children
                           : null;
@@ -417,7 +371,7 @@ class _CollectionListScreenState extends ConsumerState<CollectionListScreen> {
                           ),
                           const SizedBox(height: 8),
                           Text(
-                            'Try changing your search term or category filter.',
+                            'Try a different search term.',
                             style: GoogleFonts.inter(fontSize: 13, color: palette.textSecondary),
                           ),
                         ],
@@ -433,7 +387,7 @@ class _CollectionListScreenState extends ConsumerState<CollectionListScreen> {
                   delegate: SliverChildBuilderDelegate(
                     (context, index) {
                       final collection = displayList[index];
-                      return _CollectionCard(collection: collection, palette: palette);
+                      return _SeriesBox(collection: collection, palette: palette);
                     },
                     childCount: displayList.length,
                   ),
@@ -442,7 +396,6 @@ class _CollectionListScreenState extends ConsumerState<CollectionListScreen> {
             },
           ),
         ],
-      ),
       ),
     );
   }
@@ -467,14 +420,65 @@ class _GroupBox extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final single = node.children.isEmpty && members.length == 1;
-    final image = members.first.cardImage;
     final designs = members.fold<int>(0, (sum, c) => sum + c.stoneCount);
-    final subtitle = single
-        ? '$designs authentic designs'
-        : node.children.isNotEmpty
-            ? '${node.children.length} sections • ${node.children.map((c) => c.title).join(', ')}'
-            : '${members.length} series • ${members.map((c) => c.displayName.replaceAll(RegExp(r' (Ledge )?Series$'), '')).take(3).join(', ')}';
+    return _ArchBox(
+      title: node.title,
+      subtitle: single
+          ? '$designs authentic designs'
+          : node.children.isNotEmpty
+              ? '${node.children.length} sections • ${node.children.map((c) => c.title).join(', ')}'
+              : '${members.length} series • ${members.map((c) => c.displayName.replaceAll(RegExp(r' (Ledge )?Series$'), '')).take(3).join(', ')}',
+      image: members.first.cardImage,
+      palette: palette,
+      onTap: single ? () => context.push('/collections/${members.first.id}') : onOpenGroup,
+    );
+  }
+}
 
+/// A series inside a box: same arch box as the levels above, so every
+/// collection looks the same all the way down.
+class _SeriesBox extends StatelessWidget {
+  final Collection collection;
+  final LuxuryPalette palette;
+  const _SeriesBox({required this.collection, required this.palette});
+
+  @override
+  Widget build(BuildContext context) {
+    final c = collection;
+    final size = c.dimensionSpec;
+    return _ArchBox(
+      title: c.displayName,
+      subtitle: [
+        '${c.stoneCount} ${c.stoneCount == 1 ? 'design' : 'designs'}',
+        if (size.isNotEmpty) size,
+      ].join(' • '),
+      image: c.cardImage,
+      palette: palette,
+      onTap: () {
+        HapticFeedback.lightImpact();
+        context.push('/collections/${c.id}');
+      },
+    );
+  }
+}
+
+class _ArchBox extends StatelessWidget {
+  final String title;
+  final String subtitle;
+  final String image;
+  final LuxuryPalette palette;
+  final VoidCallback onTap;
+
+  const _ArchBox({
+    required this.title,
+    required this.subtitle,
+    required this.image,
+    required this.palette,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
     return Container(
       margin: const EdgeInsets.only(bottom: 24),
       child: Column(
@@ -483,13 +487,7 @@ class _GroupBox extends StatelessWidget {
           // ── Asian Paints Style Architectural Arched Frame ──
           ApplePressable(
             pressedScale: 0.975,
-            onTap: () {
-              if (single) {
-                context.push('/collections/${members.first.id}');
-              } else {
-                onOpenGroup();
-              }
-            },
+            onTap: onTap,
             child: Container(
               height: 200,
               width: double.infinity,
@@ -576,20 +574,14 @@ class _GroupBox extends StatelessWidget {
           const SizedBox(height: 10),
           // ── Clean Editorial Title & Subtitle Below the Arch ──
           GestureDetector(
-            onTap: () {
-              if (single) {
-                context.push('/collections/${members.first.id}');
-              } else {
-                onOpenGroup();
-              }
-            },
+            onTap: onTap,
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 4),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    node.title,
+                    title,
                     style: GoogleFonts.playfairDisplay(
                       color: palette.textPrimary,
                       fontSize: 18,
@@ -616,210 +608,6 @@ class _GroupBox extends StatelessWidget {
             ),
           ),
         ],
-      ),
-    );
-  }
-}
-
-class _CollectionCard extends StatelessWidget {
-  final Collection collection;
-  final LuxuryPalette palette;
-
-  const _CollectionCard({required this.collection, required this.palette});
-
-  @override
-  Widget build(BuildContext context) {
-    final image = collection.cardImage;
-
-    return Container(
-      margin: const EdgeInsets.only(bottom: 16),
-      height: 184,
-      decoration: BoxDecoration(
-        color: palette.surface,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: palette.border, width: 0.8),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.12),
-            blurRadius: 14,
-            offset: const Offset(0, 4),
-          ),
-        ],
-      ),
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(19),
-        child: Material(
-          color: Colors.transparent,
-          child: InkWell(
-            onTap: () {
-              HapticFeedback.lightImpact();
-              context.push('/collections/${collection.id}');
-            },
-            child: Stack(
-              fit: StackFit.expand,
-              children: [
-                // Background material texture directly from extracted PDF catalogue banners
-                SmartStoneImage(
-                  imageUrl: image.startsWith('http') ? image : null,
-                  localAsset: !image.startsWith('http') ? image : null,
-                  fit: BoxFit.cover,
-                  alignment: Alignment.center,
-                  fallbackColor: palette.surfaceDark,
-                ),
-
-                // Luxury dark gradient overlay
-                Container(
-                  decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      begin: Alignment.topCenter,
-                      end: Alignment.bottomCenter,
-                      colors: [
-                        Colors.black.withValues(alpha: 0.20),
-                        Colors.black.withValues(alpha: 0.60),
-                        Colors.black.withValues(alpha: 0.94),
-                      ],
-                      stops: const [0.0, 0.40, 1.0],
-                    ),
-                  ),
-                ),
-
-                // Content
-                Padding(
-                  padding: const EdgeInsets.all(16),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisAlignment: MainAxisAlignment.end,
-                    children: [
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        crossAxisAlignment: CrossAxisAlignment.end,
-                        children: [
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                // Specs badges row from authentic PDF data
-                                Wrap(
-                                  spacing: 6,
-                                  runSpacing: 4,
-                                  children: [
-                                    Container(
-                                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                                      decoration: BoxDecoration(
-                                        color: Colors.black.withValues(alpha: 0.65),
-                                        borderRadius: BorderRadius.circular(10),
-                                        border: Border.all(
-                                          color: palette.primary.withValues(alpha: 0.8),
-                                          width: 0.8,
-                                        ),
-                                      ),
-                                      child: Text(
-                                        '${collection.stoneCount} ${collection.stoneCount == 1 ? 'SURFACE' : 'SURFACES'}',
-                                        style: GoogleFonts.inter(
-                                          color: palette.primary,
-                                          fontSize: 9.5,
-                                          fontWeight: FontWeight.w700,
-                                          letterSpacing: 1.0,
-                                        ),
-                                      ),
-                                    ),
-                                    Container(
-                                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                                      decoration: BoxDecoration(
-                                        color: Colors.black.withValues(alpha: 0.55),
-                                        borderRadius: BorderRadius.circular(10),
-                                        border: Border.all(
-                                          color: Colors.white.withValues(alpha: 0.3),
-                                          width: 0.8,
-                                        ),
-                                      ),
-                                      child: Text(
-                                        collection.thicknessSpec,
-                                        style: GoogleFonts.inter(
-                                          color: Colors.white,
-                                          fontSize: 9.5,
-                                          fontWeight: FontWeight.w600,
-                                        ),
-                                      ),
-                                    ),
-                                    if (collection.coverageSpec.isNotEmpty)
-                                    Container(
-                                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                                      decoration: BoxDecoration(
-                                        color: Colors.black.withValues(alpha: 0.55),
-                                        borderRadius: BorderRadius.circular(10),
-                                        border: Border.all(
-                                          color: Colors.white.withValues(alpha: 0.3),
-                                          width: 0.8,
-                                        ),
-                                      ),
-                                      child: Text(
-                                        collection.coverageSpec,
-                                        style: GoogleFonts.inter(
-                                          color: Colors.white.withValues(alpha: 0.9),
-                                          fontSize: 9.5,
-                                          fontWeight: FontWeight.w500,
-                                        ),
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                                const SizedBox(height: 8),
-                                Text(
-                                  collection.displayName,
-                                  style: GoogleFonts.playfairDisplay(
-                                    color: Colors.white,
-                                    fontSize: 21,
-                                    fontWeight: FontWeight.w800,
-                                    height: 1.15,
-                                  ),
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                ),
-                                const SizedBox(height: 3),
-                                Text(
-                                  'Size: ${collection.dimensionSpec}',
-                                  style: GoogleFonts.inter(
-                                    color: Colors.white.withValues(alpha: 0.85),
-                                    fontSize: 11.5,
-                                    fontWeight: FontWeight.w500,
-                                  ),
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                ),
-                              ],
-                            ),
-                          ),
-                          const SizedBox(width: 12),
-                          Container(
-                            width: 38,
-                            height: 38,
-                            decoration: BoxDecoration(
-                              color: palette.primary,
-                              shape: BoxShape.circle,
-                              boxShadow: [
-                                BoxShadow(
-                                  color: palette.primary.withValues(alpha: 0.4),
-                                  blurRadius: 10,
-                                  offset: const Offset(0, 2),
-                                ),
-                              ],
-                            ),
-                            child: const Icon(
-                              Icons.arrow_forward_rounded,
-                              color: Colors.black,
-                              size: 18,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
       ),
     );
   }

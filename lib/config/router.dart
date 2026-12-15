@@ -203,7 +203,8 @@ class _ShellWithNavState extends ConsumerState<_ShellWithNav> {
   }
 
   void _onTabTap(int i) {
-    if (i == _currentTab) return;
+    // Same tab again while inside a collections box: back to the tab's top level.
+    if (i == _currentTab && widget.location == _tabRoutes[i]) return;
     setState(() => _currentTab = i);
     context.go(_tabRoutes[i]);
   }
