@@ -224,6 +224,10 @@ MATS = {
                  emissiveFactor=[1.0, 0.46, 0.10], extensions={"KHR_materials_emissive_strength": dict(emissiveStrength=1.15)}),
     "bow": dict(pbrMetallicRoughness=dict(baseColorFactor=[0.86, 0.60, 0.55, 1], metallicFactor=0.25, roughnessFactor=0.30),
                 extensions={CC: dict(clearcoatFactor=0.8, clearcoatRoughnessFactor=0.12)}),
+    "blush": dict(pbrMetallicRoughness=dict(baseColorFactor=[1, 0.45, 0.50, 1], metallicFactor=0, roughnessFactor=0.6),
+                  emissiveFactor=[1.0, 0.36, 0.42], extensions={"KHR_materials_emissive_strength": dict(emissiveStrength=0.55)}),
+    "spark": dict(pbrMetallicRoughness=dict(baseColorFactor=[1, 1, 1, 1], metallicFactor=0, roughnessFactor=0.4),
+                  emissiveFactor=[1.0, 1.0, 1.0], extensions={"KHR_materials_emissive_strength": dict(emissiveStrength=1.4)}),
 }
 MAT_ORDER = list(MATS)
 
@@ -234,10 +238,15 @@ def node(name, mesh=None, mat=None, t=(0, 0, 0), r=(0, 0, 0, 1), s=(1, 1, 1), ki
 
 def arm(side):
     sx = 1 if side == "R" else -1  # R = +x (viewer's right, the waving arm)
-    fingers = [node(f"Finger{side}{i}", sphere(), "marble", t=(sx * (-0.027 + i * 0.018), -0.104, 0.002), s=(0.0175, 0.032, 0.0175))
+    # Each finger: a slim rounded segment plus a rounded tip, fanned out a little so they read as fingers, not a lump.
+    fingers = [node(f"Finger{side}{i}", t=(sx * (-0.024 + i * 0.016), -0.088, 0.004), r=qe(z=sx * (i - 1.5) * 0.09), kids=[
+                   node(f"FingerBase{side}{i}", sphere(), "marble", t=(0, -0.012, 0), s=(0.0105, 0.020, 0.0110)),
+                   node(f"FingerTip{side}{i}", sphere(), "marble", t=(0, -0.030, 0.002), r=qe(x=0.25), s=(0.0095, 0.014, 0.0100))])
                for i in range(4)]
-    thumb = node(f"Thumb{side}", sphere(), "marble", t=(sx * 0.046, -0.060, 0.010), r=qe(z=-sx * 0.55), s=(0.017, 0.030, 0.017))
-    palm = node(f"Palm{side}", rounded_box(0.086, 0.078, 0.048, 0.022), "marble", t=(0, -0.050, 0))
+    thumb = node(f"Thumb{side}", t=(sx * 0.040, -0.058, 0.014), r=qe(z=-sx * 0.75), kids=[
+        node(f"ThumbBase{side}", sphere(), "marble", t=(0, -0.012, 0), s=(0.0120, 0.020, 0.0120)),
+        node(f"ThumbTip{side}", sphere(), "marble", t=(0, -0.030, 0), s=(0.0105, 0.013, 0.0105))])
+    palm = node(f"Palm{side}", rounded_box(0.074, 0.070, 0.040, 0.018), "marble", t=(0, -0.048, 0))
     ring = node(f"WristRing{side}", torus(0.035, 0.011), "rose", t=(0, -0.004, 0))
     wrist = node(f"Wrist{side}", kids=[ring, palm, thumb] + fingers, t=(0, -0.096, 0))
     fore = node(f"Forearm{side}", rounded_box(0.064, 0.090, 0.064, 0.026), "marble", t=(0, -0.050, 0))
@@ -245,7 +254,7 @@ def arm(side):
     elbow = node(f"Elbow{side}", kids=[elbow_j, fore, wrist], t=(0, -0.108, 0), r=qe(z=sx * 0.06))
     upper = node(f"UpperArm{side}", rounded_box(0.070, 0.096, 0.070, 0.028), "marble", t=(0, -0.056, 0))
     sh_j = node(f"ShoulderJoint{side}", sphere(), "rose", s=(0.052, 0.052, 0.052))
-    return node(f"Shoulder{side}", kids=[sh_j, upper, elbow], t=(sx * 0.178, 0.205, 0), r=qe(z=sx * 0.12))
+    return node(f"Shoulder{side}", kids=[sh_j, upper, elbow], t=(sx * 0.196, 0.215, 0), r=qe(z=sx * 0.12))
 
 
 def crescent(up, R, alpha, rad, n=30):
@@ -267,9 +276,16 @@ def build_scene():
             a = np.array([sx * 0.050, -0.016 - 0.006 * k, 0]); path = np.stack([a + d * f * 0.024 for f in np.linspace(0, 1, 6)])
             out.append(node(f"Lash{k}", tube(path, 0.0028 * np.sin(np.pi * np.linspace(0.05, 0.95, 6)) ** 0.6 + 1e-5, ring=8), "glow"))
         return out
-    eyeL = node("EyeL", crescent(True, 0.050, 1.12, 0.0125), "glow", t=(-0.092, HC + 0.032, FZ), kids=lashes(-1))
-    eyeR = node("EyeR", crescent(True, 0.050, 1.12, 0.0125), "glow", t=(0.092, HC + 0.032, FZ), kids=lashes(1))
-    smile = node("Smile", crescent(False, 0.034, 0.95, 0.0105), "glow", t=(0, HC - 0.060, FZ))
+    # The Blink clip scales EyeL/EyeR, so their size lives on child nodes (the eye node itself stays at scale 1).
+    def eye(name, x):
+        return node(name, t=(x, HC + 0.026, FZ), kids=[
+            node(name + "Ball", sphere(), "glow", s=(0.036, 0.046, 0.008)),
+            node(name + "Spark", sphere(), "spark", t=(0.011, 0.017, 0.007), s=(0.0108, 0.0110, 0.0024)),
+            node(name + "Spark2", sphere(), "spark", t=(-0.010, -0.018, 0.007), s=(0.0050, 0.0050, 0.0024))])
+    eyeL = eye("EyeL", -0.094)
+    eyeR = eye("EyeR", 0.094)
+    cheeks = [node(f"Cheek{sx}", sphere(), "blush", t=(sx * 0.140, HC - 0.040, FZ - 0.002), s=(0.032, 0.018, 0.004)) for sx in (-1, 1)]
+    smile = node("Smile", crescent(False, 0.028, 0.95, 0.0095), "glow", t=(0, HC - 0.058, FZ))
     bezel = node("Bezel", tube(rrect_path(0.418, 0.318, 0.062), np.full(4 * 11 + 1, 0.022), ring=16, closed=True), "rose", t=(0, HC, FZ))
     glass = node("Glass", rounded_box(0.404, 0.304, 0.030, 0.012), "glass", t=(0, HC, FZ - 0.016))
     head_box = node("HeadShell", rounded_box(0.540, 0.440, 0.380, 0.095, n=16), "marble", t=(0, HC, 0))
@@ -285,25 +301,33 @@ def build_scene():
         node("BowKnot", sphere(), "bow", s=(0.032, 0.030, 0.038)),
         node("BowTailL", sphere(), "bow", t=(-0.026, -0.040, 0.004), r=qe(z=0.45), s=(0.022, 0.044, 0.014)),
         node("BowTailR", sphere(), "bow", t=(0.026, -0.040, 0.004), r=qe(z=-0.45), s=(0.022, 0.044, 0.014))])
-    head = node("Head", t=(0, 0.258, 0), kids=[head_box, bezel, glass, eyeL, eyeR, smile, bow] + cup(-1) + cup(1))
+    head = node("Head", t=(0, 0.278, 0), kids=[head_box, bezel, glass, eyeL, eyeR, smile, bow] + cheeks + cup(-1) + cup(1))
 
-    AZ = 0.117
+    AZ = 0.132  # front of the torso (0.26 deep) plus a hair, so the A and star sit on the surface
     a_l = node("A_L", rounded_box(0.019, 0.112, 0.016, 0.007), "rose", t=(-0.024, 0.128, AZ), r=qe(z=-0.30))
     a_r = node("A_R", rounded_box(0.019, 0.112, 0.016, 0.007), "rose", t=(0.024, 0.128, AZ), r=qe(z=0.30))
     a_b = node("A_Bar", rounded_box(0.044, 0.014, 0.016, 0.006), "rose", t=(0, 0.110, AZ))
     spark = node("ChestStar", star_prism(0.028, 0.0075, 0.012), "rose", t=(0.070, 0.180, AZ))
-    chest = node("Chest", kids=[node("Torso", rounded_box(0.300, 0.270, 0.230, 0.066), "marble", t=(0, 0.135, 0)), a_l, a_r, a_b, spark], t=(0, 0, 0))
-    neck = node("Neck", cylinder(0.040, 0.020), "rose", t=(0, 0.262, 0))
+    chest = node("Chest", kids=[node("Torso", rounded_box(0.340, 0.290, 0.260, 0.085), "marble", t=(0, 0.145, 0)), a_l, a_r, a_b, spark], t=(0, 0, 0))
+    neck = node("Neck", cylinder(0.046, 0.030), "rose", t=(0, 0.282, 0))
+    hips = node("Hips", rounded_box(0.270, 0.080, 0.220, 0.036), "marble", t=(0, -0.010, 0))
+    belt = node("Belt", rounded_box(0.318, 0.020, 0.250, 0.010), "rose", t=(0, 0.024, 0))
     legs = []
+    # Legs with a knee and a boot with a rounded toe (client: "paanv theek karo"), not a block under the body.
     for sx in (-1, 1):
-        legs.append(node(f"Leg{sx}", cylinder(0.040, 0.080), "marble", t=(sx * 0.072, -0.030, 0)))
-        legs.append(node(f"Foot{sx}", rounded_box(0.118, 0.052, 0.150, 0.024), "marble", t=(sx * 0.072, -0.084, 0.020)))
-        legs.append(node(f"Sole{sx}", rounded_box(0.124, 0.022, 0.156, 0.010), "rose", t=(sx * 0.072, -0.112, 0.020)))
-    body = node("Body", t=(0, 0.135, 0), kids=[chest, neck, head, arm("L"), arm("R")] + legs)
+        x = sx * 0.074
+        legs.append(node(f"Thigh{sx}", rounded_box(0.078, 0.070, 0.080, 0.030), "marble", t=(x, -0.075, 0)))
+        legs.append(node(f"Knee{sx}", sphere(), "rose", t=(x, -0.115, 0), s=(0.034, 0.030, 0.034)))
+        legs.append(node(f"Shin{sx}", rounded_box(0.072, 0.064, 0.076, 0.028), "marble", t=(x, -0.152, 0)))
+        legs.append(node(f"Foot{sx}", rounded_box(0.098, 0.056, 0.130, 0.026), "marble", t=(x, -0.204, 0.012)))
+        legs.append(node(f"Toe{sx}", sphere(), "marble", t=(x, -0.212, 0.074), s=(0.049, 0.030, 0.040)))
+        legs.append(node(f"Sole{sx}", rounded_box(0.104, 0.018, 0.172, 0.008), "rose", t=(x, -0.238, 0.026)))
+    body = node("Body", t=(0, BODY_Y, 0), kids=[chest, neck, hips, belt, head, arm("L"), arm("R")] + legs)
     return node("Aarna", kids=[body])
 
 
 # ---------------------------------------------------------------- animation
+BODY_Y = 0.259  # was 0.135; the legs are 0.124 longer, so the soles stay on the same ground
 FPS = 30
 sm = lambda x: (lambda c: c * c * (3 - 2 * c))(min(max(x, 0.0), 1.0))
 
@@ -316,7 +340,7 @@ def pose(clip, t):
     P = {}
     br = math.sin(2 * math.pi * t / 3.0)
     P["Chest"] = dict(s=[1 + 0.010 * br, 1 + 0.016 * br, 1 + 0.010 * br])
-    body_y, body_s = 0.135 + 0.0015 * br, 1.0
+    body_y, body_s = BODY_Y + 0.0015 * br, 1.0
     body_r = dict(y=0.0, z=0.008 * math.sin(2 * math.pi * t / 6.0))
     head_r = dict(x=0.035 * math.sin(2 * math.pi * t / 3.0 + 1.0), y=0.10 * math.sin(2 * math.pi * t / 6.0), z=0.015 * math.sin(2 * math.pi * t / 6.0 + 2))
     sh = {"L": -0.12 - 0.025 * math.sin(2 * math.pi * t / 3.0), "R": 0.12 + 0.025 * math.sin(2 * math.pi * t / 3.0)}
@@ -350,7 +374,7 @@ def pose(clip, t):
     if clip == "Hop":  # one happy bounce: squash, jump, land, settle (~1 s)
         air = math.sin(math.pi * min(max((t - 0.18) / 0.42, 0), 1))
         sq = math.exp(-((t - 0.12) / 0.06) ** 2) * 0.10 + math.exp(-((t - 0.66) / 0.06) ** 2) * 0.08
-        body_y = 0.135 + 0.075 * air - 0.03 * sq
+        body_y = BODY_Y + 0.075 * air - 0.03 * sq
         body_s = 1 - sq
         up = air
         sh["L"], sh["R"] = -0.12 - 0.85 * up, 0.12 + 0.85 * up
@@ -366,8 +390,9 @@ def pose(clip, t):
         P[f"Elbow{side}"] = dict(r=qe(x=el[side][0], z=el[side][1]))
         P[f"Wrist{side}"] = dict(r=qe(z=wr[side]))
     for i in range(4):
-        P[f"FingerR{i}"] = dict(r=qe(z=fing[i]))
-        P[f"FingerL{i}"] = dict(r=qe())
+        # Keep the rest fan of the fingers (see arm()) under the wave wiggle.
+        P[f"FingerR{i}"] = dict(r=qe(z=(i - 1.5) * 0.09 + fing[i]))
+        P[f"FingerL{i}"] = dict(r=qe(z=-(i - 1.5) * 0.09))
     b = blink(t, bt)
     for e in ("EyeL", "EyeR"):
         P[e] = dict(s=[1, 1 - 0.94 * b, 1])
