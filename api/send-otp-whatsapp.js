@@ -6,6 +6,8 @@
 //               WHATSAPP_PHONE_ID     sender phone number id
 //               WHATSAPP_OTP_TEMPLATE approved AUTHENTICATION template name (copy-code button), e.g. grazia_login_otp
 //               WHATSAPP_OTP_LANG     template language code, default "en"
+//   OR (current, Dec 2026): OTP_RELAY_URL + OTP_RELAY_SECRET = send through the RAGSPRO CRM from RAGSPRO's number,
+//   so RAGSPRO's Meta token never sits in this project. Used when WHATSAPP_TOKEN is not set.
 
 const crypto = require('crypto');
 
@@ -76,6 +78,27 @@ async function handler(req, res) {
   const phone = body?.user?.phone;
   const otp = body?.sms?.otp;
   if (!phone || !/^\d{4,10}$/.test(String(otp || ''))) return fail(res, 400, 'Missing phone or code');
+
+  const relayUrl = (process.env.OTP_RELAY_URL || '').trim();
+  const relaySecret = (process.env.OTP_RELAY_SECRET || '').trim();
+  if (!process.env.WHATSAPP_TOKEN && relayUrl && relaySecret) {
+    try {
+      const r = await fetch(relayUrl, {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${relaySecret}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ phone: String(phone), code: String(otp) }),
+        signal: AbortSignal.timeout(8000),
+      });
+      if (!r.ok) {
+        console.error('[send-otp-whatsapp] relay error', r.status);
+        return fail(res, 502, 'Could not send the code on WhatsApp. Please try again.');
+      }
+      return res.status(200).json({});
+    } catch (e) {
+      console.error('[send-otp-whatsapp] relay failed', e.message);
+      return fail(res, 502, 'Could not send the code on WhatsApp. Please try again.');
+    }
+  }
 
   const token = (process.env.WHATSAPP_TOKEN || '').trim();
   const phoneId = (process.env.WHATSAPP_PHONE_ID || '').trim();
