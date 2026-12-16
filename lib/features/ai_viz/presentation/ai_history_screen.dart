@@ -3,9 +3,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:grazia_stones/features/ai_viz/services/ai_history.dart';
-import 'package:grazia_stones/features/ai_viz/services/branded_render.dart';
 import 'package:grazia_stones/shared/theme/theme_provider.dart';
 import 'package:grazia_stones/shared/widgets/grazia_image_mark.dart';
+import 'package:grazia_stones/shared/widgets/ai_image_actions.dart';
 
 /// Past AI images of one tool (AI Wall Visualizer or AI Room Studio), newest first. Tap one to see it full
 /// screen, save it or share it.
@@ -20,7 +20,11 @@ class AiHistoryScreen extends ConsumerStatefulWidget {
 class _AiHistoryScreenState extends ConsumerState<AiHistoryScreen> {
   late Future<List<AiHistoryItem>> _items = AiHistory.list(widget.kind);
 
-  String get _title => widget.kind == AiHistoryKind.wall ? 'My wall images' : 'My room images';
+  String get _title => switch (widget.kind) {
+        AiHistoryKind.wall => 'My wall images',
+        AiHistoryKind.studio => 'My room images',
+        AiHistoryKind.ar => 'My AR photos',
+      };
 
   void _open(AiHistoryItem item) {
     final bytes = item.file.readAsBytesSync();
@@ -49,23 +53,7 @@ class _AiHistoryScreenState extends ConsumerState<AiHistoryScreen> {
             Expanded(child: InteractiveViewer(child: Center(child: GraziaImageMark(child: Image.memory(bytes))))),
             Padding(
               padding: const EdgeInsets.all(12),
-              child: Row(children: [
-                Expanded(
-                  child: OutlinedButton.icon(
-                    onPressed: () => saveRenderToGallery(ctx, bytes),
-                    icon: const Icon(Icons.download_rounded, color: Colors.white),
-                    label: const Text('Save', style: TextStyle(color: Colors.white)),
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: FilledButton.icon(
-                    onPressed: () => shareRender(ctx, bytes),
-                    icon: const Icon(Icons.ios_share_rounded),
-                    label: const Text('Share'),
-                  ),
-                ),
-              ]),
+              child: AiImageActions(image: bytes, accent: ref.read(themePaletteProvider).primary, dark: true),
             ),
           ]),
         ),

@@ -4,7 +4,7 @@ import 'dart:typed_data';
 import 'package:path_provider/path_provider.dart';
 
 /// Where an AI image was made.
-enum AiHistoryKind { wall, studio }
+enum AiHistoryKind { wall, studio, ar }
 
 class AiHistoryItem {
   final File file;

@@ -801,13 +801,13 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         path: '/measure',
         redirect: (context, state) => _withQuery('/measure/tile-visualizer', state),
       ),
-      // Past AI images on this phone: /ai-history/wall or /ai-history/studio.
+      // Past images on this phone: /ai-history/wall, /ai-history/studio, /ai-history/ar.
       GoRoute(
         path: '/ai-history/:kind',
         parentNavigatorKey: _rootNavigatorKey,
         pageBuilder: (context, state) => _slideUpPage(
           AiHistoryScreen(
-              kind: state.pathParameters['kind'] == 'studio' ? AiHistoryKind.studio : AiHistoryKind.wall),
+              kind: AiHistoryKind.values.where((k) => k.name == state.pathParameters['kind']).firstOrNull ?? AiHistoryKind.wall),
           state,
         ),
       ),

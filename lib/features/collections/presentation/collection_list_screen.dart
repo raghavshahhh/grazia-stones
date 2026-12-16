@@ -129,11 +129,12 @@ class _CollectionListScreenState extends ConsumerState<CollectionListScreen> {
                   child: SafeArea(
                     bottom: false,
                     child: Padding(
-                      padding: EdgeInsets.only(left: inGroup ? 56 : 20, right: 20),
+                      // The Stack clips: a negative left offset here cut the first letters off ("ign Surface").
+                      padding: const EdgeInsets.only(left: 20, right: 20),
                       child: Stack(
                         children: [
                           Positioned(
-                            left: inGroup ? -36 : 0,
+                            left: 0,
                             right: 0,
                             bottom: 14,
                             child: Opacity(
@@ -182,7 +183,7 @@ class _CollectionListScreenState extends ConsumerState<CollectionListScreen> {
                           ),
                           // Compact title when scrolled: the open box, not always "Collections".
                           Positioned(
-                            left: 0,
+                            left: inGroup ? 36 : 0, // clear of the back button
                             right: 48,
                             top: 0,
                             bottom: 0,

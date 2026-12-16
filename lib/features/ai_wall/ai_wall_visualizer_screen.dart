@@ -20,6 +20,7 @@ import 'package:grazia_stones/features/ai_wall/ai_wall_math.dart';
 import 'package:grazia_stones/features/ai_wall/wall_layout.dart';
 import 'package:grazia_stones/features/ai_viz/services/ai_history.dart';
 import 'package:grazia_stones/shared/widgets/grazia_image_mark.dart';
+import 'package:grazia_stones/shared/widgets/ai_image_actions.dart';
 import 'package:grazia_stones/core/di.dart' show authRiverpodProvider;
 import 'package:grazia_stones/shared/theme/colors.dart';
 import 'package:grazia_stones/shared/theme/theme_provider.dart';
@@ -355,10 +356,16 @@ class _AiWallVisualizerScreenState extends ConsumerState<AiWallVisualizerScreen>
                           context: context,
                           builder: (_) => Dialog.fullscreen(
                             backgroundColor: Colors.black,
-                            child: Stack(children: [
-                              InteractiveViewer(child: Center(child: GraziaImageMark(child: Image.memory(t.image!)))),
-                              const SafeArea(child: CloseButton(color: Colors.white)),
-                            ]),
+                            child: SafeArea(
+                              child: Column(children: [
+                                const Align(alignment: Alignment.centerLeft, child: CloseButton(color: Colors.white)),
+                                Expanded(child: InteractiveViewer(child: Center(child: GraziaImageMark(child: Image.memory(t.image!))))),
+                                Padding(
+                                  padding: const EdgeInsets.all(12),
+                                  child: AiImageActions(image: t.image!, accent: palette.primary, dark: true),
+                                ),
+                              ]),
+                            ),
                           ),
                         ),
                         child: GraziaImageMark(child: Image.memory(t.image!, fit: BoxFit.cover)),
@@ -390,8 +397,12 @@ class _AiWallVisualizerScreenState extends ConsumerState<AiWallVisualizerScreen>
               const SizedBox(height: 6),
               ClipRRect(borderRadius: BorderRadius.circular(10), child: Image.memory(t.layout!, fit: BoxFit.contain)),
             ],
-            if (t.image != null)
+            if (t.image != null) ...[
+              const SizedBox(height: 10),
+              AiImageActions(image: t.image!, accent: palette.primary),
+              const SizedBox(height: 6),
               Text(aiPreviewDisclaimer, style: GoogleFonts.inter(fontSize: 11, color: palette.textTertiary)),
+            ],
           ],
         ),
       );

@@ -45,5 +45,9 @@ void main() {
     expect(tester.takeException(), isNull);
     expect(find.textContaining('Rustic Brick'), findsWidgets);
     expect(find.textContaining('Lakhori Brick'), findsWidgets);
+    // The box title was drawn 36 px left of a clipping edge, so its first letters were cut off.
+    final title = find.text('Brick Series').first;
+    final clip = find.ancestor(of: title, matching: find.byType(Stack)).first;
+    expect(tester.getTopLeft(title).dx, greaterThanOrEqualTo(tester.getTopLeft(clip).dx));
   });
 }

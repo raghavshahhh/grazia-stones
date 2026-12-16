@@ -1,3 +1,5 @@
+import 'dart:io';
+import 'package:grazia_stones/features/ai_viz/services/ai_history.dart';
 import 'package:grazia_stones/core/utils/formatters.dart';
 import 'package:grazia_stones/core/services/ar_native_channel.dart';
 import 'package:grazia_stones/core/data/catalogue_specs.dart';
@@ -287,6 +289,11 @@ class _LiveAIScreenState extends ConsumerState<LiveAIScreen> {
       final saved = await ARCameraView.captureSnapshot();
       if (!mounted) return;
       setState(() => _lastCapturePath = saved['path']);
+      // Kept in the app too, so My AR photos shows it next to the gallery copy.
+      final path = saved['path'];
+      if (path != null && path.isNotEmpty) {
+        File(path).readAsBytes().then((b) => AiHistory.add(AiHistoryKind.ar, b, _selectedStone?.name ?? 'Live AR photo'));
+      }
       // Android 9 and older cannot write to the gallery without a storage permission; the photo is still shareable.
       final inGallery = (saved['uri'] ?? '').isNotEmpty;
       LuxuryToast.show(
@@ -528,6 +535,21 @@ class _LiveAIScreenState extends ConsumerState<LiveAIScreen> {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
+          // All AR photos taken in the app: view, save again or share.
+          GestureDetector(
+            onTap: () => context.push('/ai-history/ar'),
+            child: Container(
+              width: 46,
+              height: 46,
+              decoration: BoxDecoration(
+                color: Colors.black.withValues(alpha: 0.6),
+                shape: BoxShape.circle,
+                border: Border.all(color: Colors.white38),
+              ),
+              child: const Icon(Icons.photo_library_outlined, color: Colors.white, size: 21),
+            ),
+          ),
+          const SizedBox(height: 12),
           if (_lastCapturePath != null) ...[
             GestureDetector(
               onTap: _shareLastCapture,
