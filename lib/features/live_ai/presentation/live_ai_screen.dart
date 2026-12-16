@@ -322,34 +322,80 @@ class _LiveAIScreenState extends ConsumerState<LiveAIScreen> {
     ], text: stone == null ? 'My Grazia Stones design' : '${stone.name} on my wall, Grazia Stones');
   }
 
+  /// Past this distance ARCore loses the wall and the tiles come out too big (client, Kanpur Dec 2026).
+  static const _tooFarM = 3.0;
+  bool _helpDismissed = false;
+
+  /// Too far from the wall, or no wall found for a while: instead of showing a wrong size, offer the two AI
+  /// tools that work from a photo or from the wall size, one tap away with the same design.
   Widget _buildPhotoFallback() {
     final since = _troubleSince;
-    if (since == null || DateTime.now().difference(since).inSeconds < 12) return _kNoOverlay;
+    final tooFar = _liveDistance > _tooFarM;
+    final stuck = since != null && DateTime.now().difference(since).inSeconds >= 8;
+    if (_helpDismissed || (!tooFar && !stuck)) return _kNoOverlay;
     final stone = _selectedStone;
-    return Positioned(
-      top: MediaQuery.of(context).padding.top + 172,
-      left: 0,
-      right: 0,
-      child: Center(
-        child: GestureDetector(
-          onTap: () {
-            HapticFeedback.selectionClick();
-            context.push(stone == null ? '/ai-viz' : '/ai-viz?stoneId=${Uri.encodeComponent(stone.id)}');
-          },
-          child: _glass(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-            child: const Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(Icons.photo_camera_back_rounded, size: 16, color: AppColors.goldWarm),
-                SizedBox(width: 8),
-                Text(
-                  'Not working here? Use a photo instead',
-                  style: TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w600),
-                ),
-              ],
+    final q = stone == null ? '' : '?stoneId=${Uri.encodeComponent(stone.id)}';
+    Widget action(IconData icon, String label, String route) => Expanded(
+          child: FilledButton.icon(
+            onPressed: () {
+              HapticFeedback.selectionClick();
+              context.push('$route$q');
+            },
+            icon: Icon(icon, size: 18),
+            label: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis),
+            style: FilledButton.styleFrom(
+              backgroundColor: Colors.white,
+              foregroundColor: Colors.black,
+              padding: const EdgeInsets.symmetric(vertical: 12),
+              textStyle: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
             ),
           ),
+        );
+    return Positioned(
+      top: MediaQuery.of(context).padding.top + 150,
+      left: 16,
+      right: 16,
+      child: _glass(
+        padding: const EdgeInsets.fromLTRB(16, 12, 8, 14),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(children: [
+              const Icon(Icons.social_distance_rounded, color: AppColors.goldWarm, size: 20),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  tooFar ? 'Too far from the wall' : 'Wall not found yet',
+                  style: const TextStyle(color: Colors.white, fontSize: 15, fontWeight: FontWeight.w700),
+                ),
+              ),
+              IconButton(
+                tooltip: 'Close',
+                visualDensity: VisualDensity.compact,
+                onPressed: () => setState(() => _helpDismissed = true),
+                icon: const Icon(Icons.close_rounded, color: Colors.white70, size: 20),
+              ),
+            ]),
+            Padding(
+              padding: const EdgeInsets.only(right: 8, bottom: 12),
+              child: Text(
+                tooFar
+                    ? 'Move within 3 m of the wall for the true tile size, or see it on your wall with AI.'
+                    : 'Point at a plain, well-lit wall, or see the design on your wall with AI.',
+                style: const TextStyle(color: Colors.white70, fontSize: 12.5, height: 1.35),
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.only(right: 8),
+              child: Row(children: [
+                action(Icons.photo_camera_back_rounded, 'AI Room Studio', '/ai-viz'),
+                const SizedBox(width: 10),
+                action(Icons.auto_awesome_rounded, 'AI Wall', '/measure/tile-visualizer'),
+              ]),
+            ),
+          ],
         ),
       ),
     );
@@ -527,73 +573,77 @@ class _LiveAIScreenState extends ConsumerState<LiveAIScreen> {
   Widget _buildCaptureControls() {
     final bottomInset = MediaQuery.of(context).padding.bottom;
     final double navClearance = _navClearance(context);
+    final last = _lastCapturePath;
+    // Camera-app layout: last photo on the left, shutter in the middle, share on the right.
+    Widget side({required Widget child, VoidCallback? onTap, String? tooltip}) => Tooltip(
+          message: tooltip ?? '',
+          child: GestureDetector(
+            onTap: onTap,
+            child: Container(
+              width: 50,
+              height: 50,
+              clipBehavior: Clip.antiAlias,
+              decoration: BoxDecoration(
+                color: Colors.black.withValues(alpha: 0.55),
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: Colors.white54, width: 1.5),
+              ),
+              child: child,
+            ),
+          ),
+        );
     return AnimatedPositioned(
       duration: const Duration(milliseconds: 260),
       curve: Curves.easeOutCubic,
-      right: 16,
+      left: 28,
+      right: 28,
       bottom: widget.measureOnly ? bottomInset + 130 : navClearance + _panelHeight + 14,
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          // All AR photos taken in the app: view, save again or share.
-          GestureDetector(
+          side(
+            tooltip: 'My AR photos',
             onTap: () => context.push('/ai-history/ar'),
-            child: Container(
-              width: 46,
-              height: 46,
-              decoration: BoxDecoration(
-                color: Colors.black.withValues(alpha: 0.6),
-                shape: BoxShape.circle,
-                border: Border.all(color: Colors.white38),
+            child: last == null
+                ? const Icon(Icons.photo_library_outlined, color: Colors.white, size: 22)
+                : Image.file(File(last), key: ValueKey(last), fit: BoxFit.cover, cacheWidth: 150, gaplessPlayback: true),
+          ),
+          Semantics(
+            button: true,
+            label: 'Take photo',
+            child: GestureDetector(
+              onTap: _captureAr,
+              child: AnimatedScale(
+                scale: _capturing ? 0.9 : 1,
+                duration: const Duration(milliseconds: 120),
+                child: Container(
+                  width: 74,
+                  height: 74,
+                  padding: const EdgeInsets.all(5),
+                  decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: Colors.white, width: 4)),
+                  child: Container(
+                    decoration: BoxDecoration(shape: BoxShape.circle, color: _capturing ? AppColors.goldWarm : Colors.white),
+                    child: _capturing
+                        ? const Padding(
+                            padding: EdgeInsets.all(18),
+                            child: CircularProgressIndicator(strokeWidth: 2.5, color: Colors.black),
+                          )
+                        : null,
+                  ),
+                ),
               ),
-              child: const Icon(Icons.photo_library_outlined, color: Colors.white, size: 21),
             ),
           ),
-          const SizedBox(height: 12),
-          if (_lastCapturePath != null) ...[
-            GestureDetector(
-              onTap: _shareLastCapture,
-              child: Container(
-                width: 46,
-                height: 46,
-                decoration: BoxDecoration(
-                  color: Colors.black.withValues(alpha: 0.6),
-                  shape: BoxShape.circle,
-                  border: Border.all(color: Colors.white38),
-                ),
-                child: const Icon(Icons.ios_share_rounded, color: Colors.white, size: 21),
-              ),
-            ),
-            const SizedBox(height: 12),
-          ],
-          GestureDetector(
-            onTap: _captureAr,
-            child: Container(
-              width: 66,
-              height: 66,
-              padding: const EdgeInsets.all(5),
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                border: Border.all(color: Colors.white, width: 3),
-              ),
-              child: Container(
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: _capturing ? AppColors.goldWarm : Colors.white,
-                ),
-                child: _capturing
-                    ? const Padding(
-                        padding: EdgeInsets.all(14),
-                        child: CircularProgressIndicator(strokeWidth: 2.5, color: Colors.black),
-                      )
-                    : null,
-              ),
-            ),
+          side(
+            tooltip: 'Share photo',
+            onTap: last == null ? null : _shareLastCapture,
+            child: Icon(Icons.ios_share_rounded, color: last == null ? Colors.white38 : Colors.white, size: 22),
           ),
         ],
       ),
     );
   }
+
 
   void _pickStone(Stone s) {
     final i = _filteredStones.indexWhere((x) => x.id == s.id);
