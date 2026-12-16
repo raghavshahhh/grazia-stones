@@ -239,20 +239,21 @@ def node(name, mesh=None, mat=None, t=(0, 0, 0), r=(0, 0, 0, 1), s=(1, 1, 1), ki
 def arm(side):
     sx = 1 if side == "R" else -1  # R = +x (viewer's right, the waving arm)
     # Each finger: a slim rounded segment plus a rounded tip, fanned out a little so they read as fingers, not a lump.
-    fingers = [node(f"Finger{side}{i}", t=(sx * (-0.024 + i * 0.016), -0.088, 0.004), r=qe(z=sx * (i - 1.5) * 0.09), kids=[
-                   node(f"FingerBase{side}{i}", sphere(), "marble", t=(0, -0.012, 0), s=(0.0105, 0.020, 0.0110)),
-                   node(f"FingerTip{side}{i}", sphere(), "marble", t=(0, -0.030, 0.002), r=qe(x=0.25), s=(0.0095, 0.014, 0.0100))])
+    # v3 (Dec 2026): longer, smoother limbs (pill-shaped segments) and a bigger hand, so she reads as a figure.
+    fingers = [node(f"Finger{side}{i}", t=(sx * (-0.028 + i * 0.0185), -0.100, 0.004), r=qe(z=sx * (i - 1.5) * 0.09), kids=[
+                   node(f"FingerBase{side}{i}", sphere(), "marble", t=(0, -0.014, 0), s=(0.0122, 0.023, 0.0128)),
+                   node(f"FingerTip{side}{i}", sphere(), "marble", t=(0, -0.035, 0.002), r=qe(x=0.25), s=(0.0110, 0.016, 0.0115))])
                for i in range(4)]
-    thumb = node(f"Thumb{side}", t=(sx * 0.040, -0.058, 0.014), r=qe(z=-sx * 0.75), kids=[
-        node(f"ThumbBase{side}", sphere(), "marble", t=(0, -0.012, 0), s=(0.0120, 0.020, 0.0120)),
-        node(f"ThumbTip{side}", sphere(), "marble", t=(0, -0.030, 0), s=(0.0105, 0.013, 0.0105))])
-    palm = node(f"Palm{side}", rounded_box(0.074, 0.070, 0.040, 0.018), "marble", t=(0, -0.048, 0))
-    ring = node(f"WristRing{side}", torus(0.035, 0.011), "rose", t=(0, -0.004, 0))
-    wrist = node(f"Wrist{side}", kids=[ring, palm, thumb] + fingers, t=(0, -0.096, 0))
-    fore = node(f"Forearm{side}", rounded_box(0.064, 0.090, 0.064, 0.026), "marble", t=(0, -0.050, 0))
-    elbow_j = node(f"ElbowJoint{side}", sphere(), "rose", s=(0.040, 0.040, 0.040))
-    elbow = node(f"Elbow{side}", kids=[elbow_j, fore, wrist], t=(0, -0.108, 0), r=qe(z=sx * 0.06))
-    upper = node(f"UpperArm{side}", rounded_box(0.070, 0.096, 0.070, 0.028), "marble", t=(0, -0.056, 0))
+    thumb = node(f"Thumb{side}", t=(sx * 0.047, -0.064, 0.016), r=qe(z=-sx * 0.75), kids=[
+        node(f"ThumbBase{side}", sphere(), "marble", t=(0, -0.014, 0), s=(0.0138, 0.023, 0.0138)),
+        node(f"ThumbTip{side}", sphere(), "marble", t=(0, -0.035, 0), s=(0.0120, 0.015, 0.0120))])
+    palm = node(f"Palm{side}", rounded_box(0.086, 0.080, 0.046, 0.022), "marble", t=(0, -0.054, 0))
+    ring = node(f"WristRing{side}", torus(0.034, 0.010), "rose", t=(0, -0.004, 0))
+    wrist = node(f"Wrist{side}", kids=[ring, palm, thumb] + fingers, t=(0, -0.112, 0))
+    fore = node(f"Forearm{side}", rounded_box(0.060, 0.112, 0.060, 0.029), "marble", t=(0, -0.058, 0))
+    elbow_j = node(f"ElbowJoint{side}", sphere(), "rose", s=(0.037, 0.037, 0.037))
+    elbow = node(f"Elbow{side}", kids=[elbow_j, fore, wrist], t=(0, -0.128, 0), r=qe(z=sx * 0.06))
+    upper = node(f"UpperArm{side}", rounded_box(0.066, 0.118, 0.066, 0.032), "marble", t=(0, -0.064, 0))
     sh_j = node(f"ShoulderJoint{side}", sphere(), "rose", s=(0.052, 0.052, 0.052))
     return node(f"Shoulder{side}", kids=[sh_j, upper, elbow], t=(sx * 0.196, 0.215, 0), r=qe(z=sx * 0.12))
 
@@ -279,21 +280,24 @@ def build_scene():
     # The Blink clip scales EyeL/EyeR, so their size lives on child nodes (the eye node itself stays at scale 1).
     def eye(name, x):
         return node(name, t=(x, HC + 0.026, FZ), kids=[
-            node(name + "Ball", sphere(), "glow", s=(0.036, 0.046, 0.008)),
+            node(name + "Ball", sphere(), "glow", s=(0.040, 0.052, 0.008)),
             node(name + "Spark", sphere(), "spark", t=(0.011, 0.017, 0.007), s=(0.0108, 0.0110, 0.0024)),
             node(name + "Spark2", sphere(), "spark", t=(-0.010, -0.018, 0.007), s=(0.0050, 0.0050, 0.0024))])
     eyeL = eye("EyeL", -0.094)
     eyeR = eye("EyeR", 0.094)
     cheeks = [node(f"Cheek{sx}", sphere(), "blush", t=(sx * 0.140, HC - 0.040, FZ - 0.002), s=(0.032, 0.018, 0.004)) for sx in (-1, 1)]
-    smile = node("Smile", crescent(False, 0.028, 0.95, 0.0095), "glow", t=(0, HC - 0.058, FZ))
+    smile = node("Smile", crescent(False, 0.036, 1.05, 0.0110), "glow", t=(0, HC - 0.066, FZ))
+    # Soft brows give her expression (v3).
+    brows = [node(f"Brow{sx}", crescent(True, 0.032, 0.70, 0.0060), "glow", t=(sx * 0.094, HC + 0.098, FZ), r=qe(z=-sx * 0.10))
+             for sx in (-1, 1)]
     bezel = node("Bezel", tube(rrect_path(0.418, 0.318, 0.062), np.full(4 * 11 + 1, 0.022), ring=16, closed=True), "rose", t=(0, HC, FZ))
     glass = node("Glass", rounded_box(0.404, 0.304, 0.030, 0.012), "glass", t=(0, HC, FZ - 0.016))
-    head_box = node("HeadShell", rounded_box(0.540, 0.440, 0.380, 0.095, n=16), "marble", t=(0, HC, 0))
+    head_box = node("HeadShell", rounded_box(0.520, 0.430, 0.370, 0.125, n=18), "marble", t=(0, HC, 0))
 
     def cup(sx):
-        return [node("CupShell", cylinder(0.102, 0.074, seg=48), "marble", t=(sx * 0.288, HC - 0.010, -0.005), r=qaxis((0, 0, 1), math.pi / 2)),
-                node("CupRing", torus(0.098, 0.016), "rose", t=(sx * 0.326, HC - 0.010, -0.005), r=qaxis((0, 0, 1), math.pi / 2)),
-                node("CupStar", star_prism(0.052, 0.013, 0.012), "rose", t=(sx * 0.328, HC - 0.010, -0.005), r=qaxis((0, 1, 0), sx * math.pi / 2))]
+        return [node("CupShell", cylinder(0.102, 0.074, seg=48), "marble", t=(sx * 0.278, HC - 0.010, -0.005), r=qaxis((0, 0, 1), math.pi / 2)),
+                node("CupRing", torus(0.098, 0.016), "rose", t=(sx * 0.316, HC - 0.010, -0.005), r=qaxis((0, 0, 1), math.pi / 2)),
+                node("CupStar", star_prism(0.052, 0.013, 0.012), "rose", t=(sx * 0.318, HC - 0.010, -0.005), r=qaxis((0, 1, 0), sx * math.pi / 2))]
 
     bow = node("Bow", t=(-0.165, HC + 0.205, 0.105), r=qmul(qe(z=0.40), qe(x=-0.12)), kids=[
         node("BowL", sphere(), "bow", t=(-0.066, 0.014, 0), r=qe(z=0.42), s=(0.080, 0.050, 0.030)),
@@ -301,33 +305,34 @@ def build_scene():
         node("BowKnot", sphere(), "bow", s=(0.032, 0.030, 0.038)),
         node("BowTailL", sphere(), "bow", t=(-0.026, -0.040, 0.004), r=qe(z=0.45), s=(0.022, 0.044, 0.014)),
         node("BowTailR", sphere(), "bow", t=(0.026, -0.040, 0.004), r=qe(z=-0.45), s=(0.022, 0.044, 0.014))])
-    head = node("Head", t=(0, 0.278, 0), kids=[head_box, bezel, glass, eyeL, eyeR, smile, bow] + cheeks + cup(-1) + cup(1))
+    head = node("Head", t=(0, 0.314, 0), kids=[head_box, bezel, glass, eyeL, eyeR, smile, bow] + brows + cheeks + cup(-1) + cup(1))
 
     AZ = 0.132  # front of the torso (0.26 deep) plus a hair, so the A and star sit on the surface
     a_l = node("A_L", rounded_box(0.019, 0.112, 0.016, 0.007), "rose", t=(-0.024, 0.128, AZ), r=qe(z=-0.30))
     a_r = node("A_R", rounded_box(0.019, 0.112, 0.016, 0.007), "rose", t=(0.024, 0.128, AZ), r=qe(z=0.30))
     a_b = node("A_Bar", rounded_box(0.044, 0.014, 0.016, 0.006), "rose", t=(0, 0.110, AZ))
     spark = node("ChestStar", star_prism(0.028, 0.0075, 0.012), "rose", t=(0.070, 0.180, AZ))
-    chest = node("Chest", kids=[node("Torso", rounded_box(0.340, 0.290, 0.260, 0.085), "marble", t=(0, 0.145, 0)), a_l, a_r, a_b, spark], t=(0, 0, 0))
-    neck = node("Neck", cylinder(0.046, 0.030), "rose", t=(0, 0.282, 0))
+    chest = node("Chest", kids=[node("Torso", rounded_box(0.330, 0.300, 0.260, 0.118, n=14), "marble", t=(0, 0.148, 0)), a_l, a_r, a_b, spark], t=(0, 0, 0))
+    neck = node("Neck", kids=[node("NeckPost", cylinder(0.050, 0.032), "marble", t=(0, 0.302, 0)),
+                              node("Collar", torus(0.058, 0.012), "rose", t=(0, 0.296, 0))])
     hips = node("Hips", rounded_box(0.270, 0.080, 0.220, 0.036), "marble", t=(0, -0.010, 0))
-    belt = node("Belt", rounded_box(0.318, 0.020, 0.250, 0.010), "rose", t=(0, 0.024, 0))
+    belt = node("Belt", rounded_box(0.292, 0.020, 0.232, 0.010), "rose", t=(0, 0.024, 0))
     legs = []
     # Legs with a knee and a boot with a rounded toe (client: "paanv theek karo"), not a block under the body.
     for sx in (-1, 1):
         x = sx * 0.074
-        legs.append(node(f"Thigh{sx}", rounded_box(0.078, 0.070, 0.080, 0.030), "marble", t=(x, -0.075, 0)))
-        legs.append(node(f"Knee{sx}", sphere(), "rose", t=(x, -0.115, 0), s=(0.034, 0.030, 0.034)))
-        legs.append(node(f"Shin{sx}", rounded_box(0.072, 0.064, 0.076, 0.028), "marble", t=(x, -0.152, 0)))
-        legs.append(node(f"Foot{sx}", rounded_box(0.098, 0.056, 0.130, 0.026), "marble", t=(x, -0.204, 0.012)))
-        legs.append(node(f"Toe{sx}", sphere(), "marble", t=(x, -0.212, 0.074), s=(0.049, 0.030, 0.040)))
-        legs.append(node(f"Sole{sx}", rounded_box(0.104, 0.018, 0.172, 0.008), "rose", t=(x, -0.238, 0.026)))
+        legs.append(node(f"Thigh{sx}", rounded_box(0.078, 0.094, 0.080, 0.034), "marble", t=(x, -0.085, 0)))
+        legs.append(node(f"Knee{sx}", sphere(), "rose", t=(x, -0.138, 0), s=(0.034, 0.030, 0.034)))
+        legs.append(node(f"Shin{sx}", rounded_box(0.070, 0.086, 0.074, 0.031), "marble", t=(x, -0.186, 0)))
+        legs.append(node(f"Foot{sx}", rounded_box(0.098, 0.056, 0.130, 0.026), "marble", t=(x, -0.244, 0.012)))
+        legs.append(node(f"Toe{sx}", sphere(), "marble", t=(x, -0.252, 0.074), s=(0.049, 0.030, 0.040)))
+        legs.append(node(f"Sole{sx}", rounded_box(0.104, 0.018, 0.172, 0.008), "rose", t=(x, -0.278, 0.026)))
     body = node("Body", t=(0, BODY_Y, 0), kids=[chest, neck, hips, belt, head, arm("L"), arm("R")] + legs)
     return node("Aarna", kids=[body])
 
 
 # ---------------------------------------------------------------- animation
-BODY_Y = 0.259  # was 0.135; the legs are 0.124 longer, so the soles stay on the same ground
+BODY_Y = 0.299  # v3 legs are 0.040 longer than v2 (0.259), so the soles stay on the same ground
 FPS = 30
 sm = lambda x: (lambda c: c * c * (3 - 2 * c))(min(max(x, 0.0), 1.0))
 
