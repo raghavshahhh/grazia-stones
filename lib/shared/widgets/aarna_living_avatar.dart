@@ -1,5 +1,7 @@
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart';
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:webview_flutter/webview_flutter.dart';
@@ -260,13 +262,31 @@ class Aarna3DView extends StatefulWidget {
   State<Aarna3DView> createState() => Aarna3DViewState();
 }
 
-class Aarna3DViewState extends State<Aarna3DView> with WidgetsBindingObserver, AutomaticKeepAliveClientMixin {
+class Aarna3DViewState extends State<Aarna3DView> with WidgetsBindingObserver {
   WebViewController? _web;
   bool _ready = false;
+  bool? _visible;
 
-  // The hero card lives in a ListView; without keep-alive every scroll-away recreated the WebView (1-2 s reload).
+  // model-viewer and the 2.9 MB model as base64, read and encoded once per app run, not once per avatar.
+  static Future<(String, String)>? _assets;
+  static Future<(String, String)> _loadAssets() => _assets ??= () async {
+        final js = await rootBundle.loadString('assets/3d/model-viewer.min.js');
+        final glb = base64Encode((await rootBundle.load('assets/3d/aarna.glb')).buffer.asUint8List());
+        return (js, glb);
+      }();
+  // No keep-alive: a kept-alive WebView went on rendering WebGL while scrolled away, which heated phones
+  // (client, 16 Dec 2026). Scrolling back costs a short reload behind the still render instead.
+
   @override
-  bool get wantKeepAlive => true;
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // Another page on top (or the tab hidden): stop rendering until she is shown again.
+    final visible = TickerMode.valuesOf(context).enabled;
+    if (visible != _visible) {
+      _visible = visible;
+      if (_ready) run(visible ? 'resumeAnim()' : 'pauseAnim()');
+    }
+  }
 
   @override
   void initState() {
@@ -277,8 +297,8 @@ class Aarna3DViewState extends State<Aarna3DView> with WidgetsBindingObserver, A
 
   Future<void> _boot() async {
     try {
-      final js = await rootBundle.loadString('assets/3d/model-viewer.min.js');
-      final glb = base64Encode((await rootBundle.load('assets/3d/aarna.glb')).buffer.asUint8List());
+      final (js, glb) = await _loadAssets();
+      if (!mounted) return;
       final web = WebViewController()
         ..setJavaScriptMode(JavaScriptMode.unrestricted)
         ..setBackgroundColor(Colors.transparent)
@@ -304,6 +324,7 @@ class Aarna3DViewState extends State<Aarna3DView> with WidgetsBindingObserver, A
     switch (m.message) {
       case 'ready':
         setState(() => _ready = true);
+        if (_visible == false) run('pauseAnim()');
         if (widget.greetOnLoad || widget.wave) run('wave()');
         if (widget.thinking) run('search(true)');
         widget.onReady?.call();
@@ -338,7 +359,6 @@ class Aarna3DViewState extends State<Aarna3DView> with WidgetsBindingObserver, A
 
   @override
   Widget build(BuildContext context) {
-    super.build(context);
     return SizedBox(
       width: widget.size,
       height: widget.size,
@@ -354,7 +374,14 @@ class Aarna3DViewState extends State<Aarna3DView> with WidgetsBindingObserver, A
               semanticLabel: 'Aarna',
             ),
           ),
-          if (_web != null) WebViewWidget(controller: _web!),
+          if (_web != null)
+            WebViewWidget(
+              controller: _web!,
+              // The drag belongs to the model, not to the list around it: turning her no longer sticks.
+              gestureRecognizers: widget.interactive
+                  ? {Factory<OneSequenceGestureRecognizer>(() => EagerGestureRecognizer())}
+                  : const {},
+            ),
         ],
       ),
     );
@@ -375,6 +402,10 @@ class Aarna3DViewState extends State<Aarna3DView> with WidgetsBindingObserver, A
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <style>html,body{margin:0;height:100%;background:transparent;overflow:hidden}
 model-viewer{width:100%;height:100%;background:transparent;--poster-color:transparent;outline:none}</style>
+<script>
+// Render at 1.5x at most: the 3x of new phones quadrupled GPU work for no visible gain and heated phones.
+const dpr0=window.devicePixelRatio;Object.defineProperty(window,'devicePixelRatio',{get:()=>Math.min(1.5,dpr0)});
+</script>
 <script type="module">$modelViewerJs</script></head><body>
 <model-viewer id="m" src="data:model/gltf-binary;base64,$glbBase64" $controls
  camera-orbit="$orbit" camera-target="$target" field-of-view="$fov"

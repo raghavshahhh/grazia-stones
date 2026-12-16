@@ -1473,7 +1473,8 @@ class _AarnaAIChatScreenState extends ConsumerState<AarnaAIChatScreen> with Tick
                     if (toCircle > 0)
                       Opacity(
                         opacity: toCircle,
-                        child: AarnaLivingAvatar(size: w, popOut: true, showOnlineBadge: toCircle > 0.95),
+                        // A still render for the flight: a second live 3D view here doubled the WebGL load (crashes).
+                        child: ClipOval(child: Image.asset(AarnaRenders.posterHead, fit: BoxFit.cover, gaplessPlayback: true)),
                       ),
                   ],
                 ),
