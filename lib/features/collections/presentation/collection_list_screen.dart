@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -69,7 +71,7 @@ class _CollectionListScreenState extends ConsumerState<CollectionListScreen> {
     final inGroup = _path.isNotEmpty;
     final title = inGroup ? _path.last.title : 'Collections';
     // Where am I: "Collections › Cultured Volume Series" above the title.
-    final trail = ['Collections', for (final n in _path.take(_path.length - 1)) n.title].join('  ›  ');
+    final trail = ['Collections', for (final n in _path.take(math.max(0, _path.length - 1))) n.title].join('  ›  ');
     // Inside a box count only its series.
     final listedCount = listed == null ? null : (inGroup ? _path.last.members(listed).length : listed.length);
 
