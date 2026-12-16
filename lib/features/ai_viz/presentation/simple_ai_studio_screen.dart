@@ -24,6 +24,7 @@ import 'package:grazia_stones/core/models/stone.dart';
 import 'package:grazia_stones/core/providers/stone_providers.dart' show allStonesProvider;
 import 'package:grazia_stones/shared/theme/colors.dart';
 import 'package:grazia_stones/shared/theme/theme_provider.dart';
+import 'package:grazia_stones/shared/widgets/grazia_logo_loader.dart';
 import 'package:grazia_stones/shared/widgets/smart_stone_image.dart';
 
 /// Architectural Color & Finish Variant Model
@@ -2555,7 +2556,8 @@ class _NeuralSynthesisWidgetState extends State<_NeuralSynthesisWidget>
     final activeStep = switch (_displayStage) { 0 || 1 => 0, 2 => 1, 3 => 2, _ => 3 };
 
     return Container(
-      height: 380,
+      // Most of the screen while the render is made, so the wait feels like a stage, not a strip.
+      height: (MediaQuery.sizeOf(context).height * 0.64).clamp(460.0, 640.0),
       width: double.infinity,
       decoration: BoxDecoration(
         color: const Color(0xFF070709),
@@ -2590,6 +2592,15 @@ class _NeuralSynthesisWidgetState extends State<_NeuralSynthesisWidget>
                 },
               ),
             ),
+          ),
+
+          // The Grazia emblem breathing in the middle for the whole wait.
+          const Positioned(
+            top: 110,
+            bottom: 56,
+            left: 0,
+            right: 0,
+            child: Center(child: GraziaLogoLoader(size: 150)),
           ),
 
           // Header: "Creating image"

@@ -20,6 +20,7 @@ import 'package:grazia_stones/core/di.dart' show authRiverpodProvider;
 import 'package:grazia_stones/shared/theme/colors.dart';
 import 'package:grazia_stones/shared/theme/theme_provider.dart';
 import 'package:grazia_stones/shared/widgets/category_design_picker.dart';
+import 'package:grazia_stones/shared/widgets/grazia_logo_loader.dart';
 import 'package:grazia_stones/shared/widgets/smart_stone_image.dart';
 
 /// AI Wall Visualizer (replaces the drawn 3D wall, client Dec 2026): pick a design or upload one, type the wall
@@ -311,7 +312,8 @@ class _AiWallVisualizerScreenState extends ConsumerState<AiWallVisualizerScreen>
             ClipRRect(
               borderRadius: BorderRadius.circular(18),
               child: AspectRatio(
-                aspectRatio: 4 / 3,
+                // A taller stage while the image is made, the real 4:3 once it lands.
+                aspectRatio: t.loading ? 3 / 4 : 4 / 3,
                 child: t.image != null
                     ? GestureDetector(
                         onTap: () => showDialog<void>(
@@ -332,9 +334,12 @@ class _AiWallVisualizerScreenState extends ConsumerState<AiWallVisualizerScreen>
                         padding: const EdgeInsets.all(24),
                         child: t.loading
                             ? Column(mainAxisSize: MainAxisSize.min, children: [
-                                CircularProgressIndicator(color: palette.primary),
-                                const SizedBox(height: 12),
-                                Text('Creating your wall…', style: GoogleFonts.inter(color: palette.textSecondary)),
+                                const GraziaLogoLoader(size: 150),
+                                const SizedBox(height: 20),
+                                Text('Creating your wall…',
+                                    style: GoogleFonts.inter(fontSize: 15, fontWeight: FontWeight.w600, color: palette.textPrimary)),
+                                const SizedBox(height: 4),
+                                Text('Placing your stone at its real size', style: GoogleFonts.inter(fontSize: 12, color: palette.textSecondary)),
                               ])
                             : Text(t.error!, textAlign: TextAlign.center, style: GoogleFonts.inter(color: palette.textSecondary)),
                       ),
