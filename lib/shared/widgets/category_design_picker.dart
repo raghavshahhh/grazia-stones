@@ -6,7 +6,7 @@ import 'package:grazia_stones/core/models/stone.dart';
 import 'package:grazia_stones/shared/widgets/smart_stone_image.dart';
 
 /// Pick a design category-wise (client, Kanpur Dec 2026): first only the categories (the Collections
-/// tab's boxes), tap one to see its designs line by line, one row per series. Not scrollable itself:
+/// tab's boxes), tap one to see its designs as a grid under each series title. Not scrollable itself:
 /// put it in the sheet's scroll view.
 class CategoryDesignPicker extends StatefulWidget {
   final List<Stone> stones;
@@ -142,14 +142,16 @@ class _CategoryDesignPickerState extends State<CategoryDesignPicker> {
         children: [
           Text(row.title, style: TextStyle(color: widget.text, fontSize: 13, fontWeight: FontWeight.w700)),
           const SizedBox(height: 8),
-          SizedBox(
-            height: 128,
-            child: ListView.separated(
-              scrollDirection: Axis.horizontal,
-              itemCount: row.stones.length,
-              separatorBuilder: (_, _) => const SizedBox(width: 10),
-              itemBuilder: (_, i) => _design(row.stones[i]),
-            ),
+          // A grid that grows down (client, 16 Dec 2026): scroll the sheet, no sideways swiping.
+          GridView.count(
+            crossAxisCount: 3,
+            shrinkWrap: true,
+            physics: const NeverScrollableScrollPhysics(),
+            padding: EdgeInsets.zero,
+            mainAxisSpacing: 12,
+            crossAxisSpacing: 10,
+            childAspectRatio: 0.72,
+            children: [for (final st in row.stones) _design(st)],
           ),
         ],
       ),
@@ -162,7 +164,6 @@ class _CategoryDesignPickerState extends State<CategoryDesignPicker> {
     return GestureDetector(
       onTap: loading ? null : () => widget.onPick(s),
       child: SizedBox(
-        width: 96,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [

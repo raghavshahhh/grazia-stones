@@ -25,6 +25,8 @@ import 'package:grazia_stones/core/providers/stone_providers.dart' show allStone
 import 'package:grazia_stones/shared/theme/colors.dart';
 import 'package:grazia_stones/shared/theme/theme_provider.dart';
 import 'package:grazia_stones/shared/widgets/grazia_logo_loader.dart';
+import 'package:grazia_stones/shared/widgets/grazia_image_mark.dart';
+import 'package:grazia_stones/features/ai_viz/services/ai_history.dart';
 import 'package:grazia_stones/shared/widgets/smart_stone_image.dart';
 
 /// Architectural Color & Finish Variant Model
@@ -739,6 +741,8 @@ class _SimpleAIStudioScreenState extends ConsumerState<SimpleAIStudioScreen> {
     if (!mounted) return;
     setState(() {
       _resultImage = generatedB64;
+      AiHistory.add(AiHistoryKind.studio, base64Decode(generatedB64!.split(',').last),
+          '${_roomLabel ?? 'Room'} • ${_preSelectedStoneName ?? 'Your design'}');
       _generating = false;
       _statusNote = statusNote;
     });
@@ -853,6 +857,11 @@ class _SimpleAIStudioScreenState extends ConsumerState<SimpleAIStudioScreen> {
           ),
         ),
         actions: [
+          IconButton(
+            onPressed: () => context.push('/ai-history/studio'),
+            icon: Icon(Icons.history_rounded, color: accentGold, size: 22),
+            tooltip: 'My room images',
+          ),
           IconButton(
             onPressed: _showApiInfo,
             icon: Icon(Icons.info_outline_rounded, color: accentGold, size: 22),
@@ -2394,7 +2403,8 @@ class _RenderRevealState extends State<_RenderReveal> with SingleTickerProviderS
 
   @override
   Widget build(BuildContext context) {
-    final render = Image(image: _render, fit: BoxFit.cover, width: double.infinity, gaplessPlayback: true);
+    final render = GraziaImageMark(
+        child: Image(image: _render, fit: BoxFit.cover, width: double.infinity, gaplessPlayback: true));
     return Stack(
       children: [
         // The room photo: what the render wipes over, and the Compare view afterwards.
@@ -2868,9 +2878,11 @@ class _FullscreenStudioViewerState extends State<_FullscreenStudioViewer> {
                       crossFadeState: _showOriginal
                           ? CrossFadeState.showSecond
                           : CrossFadeState.showFirst,
-                      firstChild: Image.memory(
-                        imageBytes,
-                        fit: BoxFit.contain,
+                      firstChild: GraziaImageMark(
+                        child: Image.memory(
+                          imageBytes,
+                          fit: BoxFit.contain,
+                        ),
                       ),
                       secondChild: widget.originalBytes != null
                           ? Image.memory(

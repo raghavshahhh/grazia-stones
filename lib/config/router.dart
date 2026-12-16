@@ -26,7 +26,6 @@ import '../features/live_ai/presentation/live_ai_screen.dart';
 import '../features/profile/presentation/profile_screen.dart';
 import '../features/wishlist/presentation/wishlist_screen.dart';
 import '../features/sample_order/presentation/sample_order_screen.dart';
-import '../features/measure/presentation/measure_screen.dart';
 import '../features/ai_wall/ai_wall_visualizer_screen.dart';
 import '../shared/widgets/floating_glass_cart_bar.dart';
 import '../features/settings/presentation/settings_screen.dart';
@@ -43,6 +42,8 @@ import '../features/auth/presentation/reset_password_screen.dart';
 import '../features/profile/presentation/edit_profile_screen.dart';
 import '../features/profile/presentation/addresses_screen.dart';
 import '../features/ai_viz/presentation/saved_designs_screen.dart';
+import '../features/ai_viz/presentation/ai_history_screen.dart';
+import '../features/ai_viz/services/ai_history.dart';
 import '../features/samples/presentation/sample_history_screen.dart';
 import '../features/admin/presentation/admin_dashboard_screen.dart';
 import '../features/admin/presentation/admin_products_screen.dart';
@@ -63,7 +64,6 @@ import '../features/legal/presentation/delete_account_screen.dart';
 import '../features/legal/presentation/privacy_policy_screen.dart';
 import '../features/legal/presentation/terms_of_service_screen.dart';
 import '../features/support/presentation/help_support_screen.dart';
-import '../features/custom_design/presentation/custom_design_screen.dart';
 import '../features/aarna_ai/presentation/aarna_ai_chat_screen.dart';
 import '../core/di.dart';
 import '../core/services/ai_consent.dart';
@@ -420,7 +420,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       // running as disconnected prototypes.
       GoRoute(
         path: '/scan-space',
-        redirect: (context, state) => '/measure',
+        redirect: (context, state) => '/measure/tile-visualizer',
       ),
       GoRoute(
         path: '/wall-measurement',
@@ -499,7 +499,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       // The BOQ page was a static mock (fixed 'Desert Stone', invented panel sizes). The real estimator replaces it.
       GoRoute(
         path: '/boq-calculator',
-        redirect: (context, state) => _withQuery('/measure', state),
+        redirect: (context, state) => _withQuery('/measure/tile-visualizer', state),
       ),
 
       // --- Detail screens (slide up, no bottom nav) ---
@@ -574,11 +574,10 @@ final appRouterProvider = Provider<GoRouter>((ref) {
           state,
         ),
       ),
+      // Bespoke Design Studio removed (client, 16 Dec 2026): old links land on the AI Wall Visualizer.
       GoRoute(
         path: '/custom-design',
-        parentNavigatorKey: _rootNavigatorKey,
-        pageBuilder: (context, state) =>
-            _slideUpPage(const CustomDesignScreen(), state),
+        redirect: (context, state) => '/measure/tile-visualizer',
       ),
       GoRoute(
         path: '/orders',
@@ -787,11 +786,20 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         pageBuilder: (context, state) =>
             _slideUpPage(const LiveAIScreen(measureOnly: true), state),
       ),
+      // Area Estimator removed (client, 16 Dec 2026): the AI Wall Visualizer gives the piece count.
       GoRoute(
         path: '/measure',
+        redirect: (context, state) => _withQuery('/measure/tile-visualizer', state),
+      ),
+      // Past AI images on this phone: /ai-history/wall or /ai-history/studio.
+      GoRoute(
+        path: '/ai-history/:kind',
         parentNavigatorKey: _rootNavigatorKey,
-        pageBuilder: (context, state) =>
-            _slideUpPage(MeasureScreen(initialStoneId: state.uri.queryParameters['stoneId']), state),
+        pageBuilder: (context, state) => _slideUpPage(
+          AiHistoryScreen(
+              kind: state.pathParameters['kind'] == 'studio' ? AiHistoryKind.studio : AiHistoryKind.wall),
+          state,
+        ),
       ),
       GoRoute(
         path: '/measure/tile-visualizer',

@@ -200,12 +200,35 @@ function _buildScenePrompt({ scene, designSpec, wallSize, color, finish } = {}) 
   if (finish) lines.push(`Finish: ${finish}.`);
   return `You are an architectural visualization engine. Create ONE photorealistic photograph.
 
-SCENE: ${scene}
+SCENE (the customer's own words; they may be English, Hindi or Hinglish, understand them): ${scene}
 
 The image you are given shows a real stone/tile cladding product. Take ONLY its material, colour, relief and joint pattern; do not copy its camera distance or framing. Clad the main wall of the scene with exactly that design, not a similar-looking new one.
 
 SCALE (most important):
 ${lines.map((l) => `- ${l}`).join('\n')}
+
+Natural, physically plausible light with soft shadows in the relief. No text, logos or people.`;
+}
+
+// AI Wall Visualizer: the app lays the design out itself at true scale (each piece one copy of the product,
+// joints drawn, edge pieces cut) and sends that finished wall face. Gemini only builds the room around it, so
+// the size and the piece count stay what the numbers say.
+function _buildWallLayoutPrompt({ scene, designSpec, wallSize } = {}) {
+  const piece = _pieceMm(designSpec);
+  const wall = _wallMm(wallSize) || { w: 3048, h: 3048, label: '10 × 10 ft' };
+  const grid = piece
+    ? `, made of ${Math.ceil(wall.w / piece.w)} pieces across and ${Math.ceil(wall.h / piece.h)} pieces up, each ${piece.w} × ${piece.h} mm`
+    : '';
+  return `You are an architectural visualization engine. Create ONE photorealistic photograph.
+
+SCENE (the customer's own words; they may be English, Hindi or Hinglish, understand them): ${scene}
+
+The image you are given is the FINISHED WALL FACE, already laid out at true scale: it is exactly ${wall.label} (${wall.w} mm wide by ${wall.h} mm high)${grid}.
+
+RULES (most important):
+- Use this exact wall face as the main wall of the room, seen straight on, filling that wall from edge to edge and floor to ceiling.
+- Keep it exactly as given: the same pieces, the same joint lines, the same number of pieces across and up, the same pattern and colours. Do not re-tile, resize, enlarge, crop, mirror or redesign any piece, and do not add a border, frieze or extra strip.
+- Build the room around it at the same scale: a door is about 2100 mm high and a sofa seat about 450 mm high, so the wall clearly reads as ${wall.label}.
 
 Natural, physically plausible light with soft shadows in the relief. No text, logos or people.`;
 }
@@ -356,7 +379,9 @@ module.exports = async function handler(req, res) {
   try {
     const safeSpec = typeof designSpec === 'string' ? designSpec.slice(0, 200) : '';
     const prompt = sceneMode
-      ? _buildScenePrompt({ scene, designSpec: safeSpec, wallSize, color, finish })
+      ? body.wallLayout === true
+        ? _buildWallLayoutPrompt({ scene, designSpec: safeSpec, wallSize })
+        : _buildScenePrompt({ scene, designSpec: safeSpec, wallSize, color, finish })
       : hasDesignImage
       ? _buildCompositePrompt({ color, finish, designSpec: safeSpec, wallSize })
       : _buildPrompt({ stoneName, color, finish, variantIndex: variant });
@@ -473,4 +498,4 @@ module.exports = async function handler(req, res) {
 };
 
 // For tests and the before/after script: no I/O.
-module.exports._internals = { _imageSize, _nearestAspect, _pieceMm, _wallMm, _buildCompositePrompt };
+module.exports._internals = { _imageSize, _nearestAspect, _pieceMm, _wallMm, _buildCompositePrompt, _buildWallLayoutPrompt };

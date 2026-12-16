@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:dio/dio.dart';
@@ -16,6 +17,9 @@ import 'package:grazia_stones/core/services/ai_endpoint_client.dart';
 import 'package:grazia_stones/core/services/billing_service.dart';
 import 'package:grazia_stones/features/ai_viz/services/ai_studio_render.dart';
 import 'package:grazia_stones/features/ai_wall/ai_wall_math.dart';
+import 'package:grazia_stones/features/ai_wall/wall_layout.dart';
+import 'package:grazia_stones/features/ai_viz/services/ai_history.dart';
+import 'package:grazia_stones/shared/widgets/grazia_image_mark.dart';
 import 'package:grazia_stones/core/di.dart' show authRiverpodProvider;
 import 'package:grazia_stones/shared/theme/colors.dart';
 import 'package:grazia_stones/shared/theme/theme_provider.dart';
@@ -39,7 +43,10 @@ class _Turn {
   final String text;
   final String designName;
   final String info;
+  final DateTime startedAt = DateTime.now();
   Uint8List? image;
+  /// The wall face the app laid out at true scale (panels only): shown under the image as the exact layout.
+  Uint8List? layout;
   String? error;
   _Turn(this.text, this.designName, this.info);
   bool get loading => image == null && error == null;
@@ -61,6 +68,8 @@ class _AiWallVisualizerScreenState extends ConsumerState<AiWallVisualizerScreen>
   String? _uploadName;
   bool _loadingDesign = false;
   bool _busy = false;
+  int _etaMs = RenderEta.defaultMs;
+  Timer? _tick; // refreshes the countdown while an image is made
 
   @override
   void initState() {
@@ -76,6 +85,7 @@ class _AiWallVisualizerScreenState extends ConsumerState<AiWallVisualizerScreen>
 
   @override
   void dispose() {
+    _tick?.cancel();
     _text.dispose();
     _scroll.dispose();
     super.dispose();
@@ -179,28 +189,38 @@ class _AiWallVisualizerScreenState extends ConsumerState<AiWallVisualizerScreen>
 
     final sizes = parseSizes(text);
     final wall = sizes.wall ?? (w: 3048.0, h: 3048.0); // 10 x 10 ft when no size is typed
-    final piece = sizes.piece ?? (_stone == null ? null : pieceOf(_stone!));
+    var piece = sizes.piece ?? (_stone == null ? null : pieceOf(_stone!));
+    // Panels: the photo is one whole piece, so the app lays the wall out itself at true scale and Gemini only
+    // builds the room around it. Bricks and ledgers (photo = a patch of many) are laid out by Gemini from the numbers.
+    final photoSize = await imageSize(_designBytes!);
+    final panel = piece != null && isPanel(piece);
+    if (panel) piece = orientLike(piece, photoSize.w, photoSize.h);
     final count = piece == null ? null : piecesFor(wall, piece);
     final info = [
       'Wall ${sizeLabel(wall)}',
       if (piece != null) 'piece ${sizeLabel(piece)}',
-      if (count != null) 'about ${count.total} pieces (${count.across} x ${count.up})',
+      if (count != null) '${count.total} pieces (${count.across} across x ${count.up} up)',
       if (count != null) '${count.sqft.toStringAsFixed(0)} sq ft',
     ].join(' • ');
     final turn = _Turn(text, _designName, info);
+    _etaMs = await RenderEta.estimateMs();
+    if (!mounted) return;
     HapticFeedback.mediumImpact();
     setState(() {
       _turns.add(turn);
       _busy = true;
       _text.clear();
     });
+    _tick = Timer.periodic(const Duration(seconds: 1), (_) => mounted ? setState(() {}) : null);
     _toBottom();
 
     try {
-      final design = await compute(renderJpegDataUrl, (_designBytes!, designMaxSide));
+      if (panel) turn.layout = await layoutWall(_designBytes!, wall, piece!);
+      final design = await compute(renderJpegDataUrl, (turn.layout ?? _designBytes!, panel ? 1536 : designMaxSide));
       final data = await AIEndpointClient.post('/api/generate-visualization', {
         'scene': text,
         'designImage': design,
+        if (panel) 'wallLayout': true,
         if (_stone != null) 'stoneName': _stone!.name,
         if (piece != null) 'designSpec': 'size ${piece.w.round()} x ${piece.h.round()} mm',
         'wallSize': {'width': wall.w / 304.8, 'height': wall.h / 304.8, 'unit': 'ft'},
@@ -208,6 +228,8 @@ class _AiWallVisualizerScreenState extends ConsumerState<AiWallVisualizerScreen>
       final img = data['resultImage'] as String?;
       if (img == null || img.isEmpty) throw StateError('empty');
       turn.image = base64Decode(img.split(',').last);
+      RenderEta.record(DateTime.now().difference(turn.startedAt).inMilliseconds);
+      AiHistory.add(AiHistoryKind.wall, turn.image!, '${turn.designName} • ${turn.text}');
       ref.invalidate(aiUsageProvider);
     } on DioException catch (e) {
       final body = e.response?.data;
@@ -220,9 +242,15 @@ class _AiWallVisualizerScreenState extends ConsumerState<AiWallVisualizerScreen>
     } catch (_) {
       turn.error = 'Could not create the image. Please try again.';
     }
+    _tick?.cancel();
     if (!mounted) return;
     setState(() => _busy = false);
     _toBottom();
+  }
+
+  String _timeLeft(_Turn t) {
+    final left = RenderEta.secondsLeft(DateTime.now().difference(t.startedAt).inMilliseconds, _etaMs);
+    return left == null ? 'Almost there…' : 'About $left s left';
   }
 
   void _toBottom() => WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -246,6 +274,13 @@ class _AiWallVisualizerScreenState extends ConsumerState<AiWallVisualizerScreen>
         ),
         title: Text('AI Wall Visualizer',
             style: GoogleFonts.playfairDisplay(fontSize: 20, fontWeight: FontWeight.w700, color: palette.textPrimary)),
+        actions: [
+          TextButton.icon(
+            onPressed: () => context.push('/ai-history/wall'),
+            icon: Icon(Icons.history_rounded, size: 18, color: palette.primary),
+            label: Text('My images', style: GoogleFonts.inter(fontSize: 13, fontWeight: FontWeight.w600, color: palette.primary)),
+          ),
+        ],
       ),
       body: Column(
         children: [
@@ -321,12 +356,12 @@ class _AiWallVisualizerScreenState extends ConsumerState<AiWallVisualizerScreen>
                           builder: (_) => Dialog.fullscreen(
                             backgroundColor: Colors.black,
                             child: Stack(children: [
-                              InteractiveViewer(child: Center(child: Image.memory(t.image!))),
+                              InteractiveViewer(child: Center(child: GraziaImageMark(child: Image.memory(t.image!)))),
                               const SafeArea(child: CloseButton(color: Colors.white)),
                             ]),
                           ),
                         ),
-                        child: Image.memory(t.image!, fit: BoxFit.cover),
+                        child: GraziaImageMark(child: Image.memory(t.image!, fit: BoxFit.cover)),
                       )
                     : Container(
                         color: palette.surfaceDark,
@@ -339,7 +374,9 @@ class _AiWallVisualizerScreenState extends ConsumerState<AiWallVisualizerScreen>
                                 Text('Creating your wall…',
                                     style: GoogleFonts.inter(fontSize: 15, fontWeight: FontWeight.w600, color: palette.textPrimary)),
                                 const SizedBox(height: 4),
-                                Text('Placing your stone at its real size', style: GoogleFonts.inter(fontSize: 12, color: palette.textSecondary)),
+                                Text(_timeLeft(t), style: GoogleFonts.inter(fontSize: 13, fontWeight: FontWeight.w600, color: palette.primary)),
+                                const SizedBox(height: 2),
+                                Text('Placing your design at its real size', style: GoogleFonts.inter(fontSize: 12, color: palette.textSecondary)),
                               ])
                             : Text(t.error!, textAlign: TextAlign.center, style: GoogleFonts.inter(color: palette.textSecondary)),
                       ),
@@ -347,6 +384,12 @@ class _AiWallVisualizerScreenState extends ConsumerState<AiWallVisualizerScreen>
             ),
             const SizedBox(height: 8),
             Text(t.info, style: GoogleFonts.inter(fontSize: 12.5, fontWeight: FontWeight.w600, color: palette.primary)),
+            if (t.layout != null && t.image != null) ...[
+              const SizedBox(height: 10),
+              Text('Exact layout at true size', style: GoogleFonts.inter(fontSize: 12, fontWeight: FontWeight.w700, color: palette.textPrimary)),
+              const SizedBox(height: 6),
+              ClipRRect(borderRadius: BorderRadius.circular(10), child: Image.memory(t.layout!, fit: BoxFit.contain)),
+            ],
             if (t.image != null)
               Text(aiPreviewDisclaimer, style: GoogleFonts.inter(fontSize: 11, color: palette.textTertiary)),
           ],

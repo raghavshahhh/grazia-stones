@@ -512,13 +512,6 @@ class ProfileScreen extends ConsumerWidget {
                   const SizedBox(height: 8),
                   _MenuItem(
                     palette: palette,
-                    icon: Icons.calculate_outlined,
-                    title: 'BOQ & Project Calculator',
-                    subtitle: 'Calculate surface area, box counts & wastage',
-                    onTap: () => context.push('/measure'),
-                  ),
-                  _MenuItem(
-                    palette: palette,
                     icon: Icons.auto_awesome_outlined,
                     title: 'Saved AI Visualizations',
                     subtitle: 'Your rendered room visualizer concepts & finishes',

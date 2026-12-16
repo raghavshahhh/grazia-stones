@@ -11,7 +11,6 @@ import 'package:grazia_stones/core/providers/stone_providers.dart' show allStone
 import 'package:grazia_stones/core/repositories/stone_repository.dart';
 import 'package:grazia_stones/core/di.dart';
 import 'package:grazia_stones/features/ai_viz/presentation/simple_ai_studio_screen.dart';
-import 'package:grazia_stones/features/measure/presentation/measure_screen.dart';
 import 'package:grazia_stones/features/auth/providers/auth_riverpod_provider.dart';
 
 const _grey = 'assets/images/mountain_ledge_m08_tex.png';
@@ -91,35 +90,5 @@ void main() {
       return img is MemoryImage && img.bytes.length == rust.length;
     }
     expect(find.byWidgetPredicate(showsRust), findsWidgets, reason: 'Step 2 shows the second colour, not the default');
-  });
-
-  Future<void> pumpMeasure(WidgetTester tester, String? stoneId) async {
-    SharedPreferences.setMockInitialValues({});
-    tester.view.physicalSize = const Size(2400, 6000);
-    tester.view.devicePixelRatio = 2;
-    addTearDown(tester.view.reset);
-    final stones = [
-      _stone('a1', 'Grande Ledge'),
-      _stone('b2', 'Mountain Ledge').copyWith(length: '50 cm', width: '10 cm', sqftPerBox: 7.5),
-    ];
-    await tester.pumpWidget(ProviderScope(
-      overrides: [allStonesProvider.overrideWith((ref) async => stones)],
-      child: MaterialApp(home: MeasureScreen(initialStoneId: stoneId)),
-    ));
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 100));
-  }
-
-  testWidgets('Measure estimates the stone it was opened for, with its real piece size', (tester) async {
-    await pumpMeasure(tester, 'b2');
-    expect(find.text('Selected Stone: Mountain Ledge'), findsOneWidget);
-    expect(find.textContaining('(50×10 cm)'), findsWidgets);
-  });
-
-  testWidgets('Measure without a stone does not pretend one was chosen', (tester) async {
-    await pumpMeasure(tester, null);
-    expect(find.textContaining('Grande Ledge'), findsWidgets); // still offered in the picker
-    expect(find.text('Selected Stone: Grande Ledge'), findsNothing);
-    expect(find.text('Selected Stone: none yet, choose one below'), findsOneWidget);
   });
 }

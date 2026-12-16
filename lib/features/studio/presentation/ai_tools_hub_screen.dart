@@ -190,20 +190,6 @@ class AiToolsHubScreen extends ConsumerWidget {
                   mainAxisSpacing: 12,
                   childAspectRatio: 1.5,
                   children: [
-                    // Tool: Wall Measurement
-                    _buildGridToolCard(
-                      context: context,
-                      palette: palette,
-                      title: 'Room Measure',
-                      subtitle: 'AR Wall Dimensioning',
-                      icon: Icons.straighten_rounded,
-                      color: const Color(0xFF10B981),
-                      badge: 'LiDAR',
-                      onTap: () {
-                        HapticFeedback.lightImpact();
-                        context.push('/measure');
-                      },
-                    ),
 
                     // Tool: 3D Tile Calculator
                     _buildGridToolCard(

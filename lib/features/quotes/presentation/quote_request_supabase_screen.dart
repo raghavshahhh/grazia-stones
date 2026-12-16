@@ -388,21 +388,6 @@ Notes: ${_customNoteController.text.trim()}
             color: palette.textPrimary,
           ),
         ),
-        actions: [
-          // Direct shortcut to Bespoke 3D Custom Studio
-          TextButton.icon(
-            onPressed: () => context.push('/custom-design'),
-            icon: const Icon(Icons.architecture_rounded, color: _gold, size: 16),
-            label: Text(
-              '3D Studio',
-              style: GoogleFonts.inter(
-                color: _gold,
-                fontSize: 12,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-          ),
-        ],
       ),
       body: SingleChildScrollView(
         physics: const BouncingScrollPhysics(),
@@ -589,23 +574,6 @@ Notes: ${_customNoteController.text.trim()}
               enabledBorder: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(12),
                 borderSide: BorderSide(color: palette.border),
-              ),
-            ),
-          ),
-          const SizedBox(height: 12),
-          SizedBox(
-            width: double.infinity,
-            child: OutlinedButton.icon(
-              onPressed: () => context.push('/custom-design'),
-              icon: const Icon(Icons.view_in_ar_rounded, size: 16, color: _gold),
-              label: Text(
-                'Open Interactive 3D Custom Studio',
-                style: GoogleFonts.inter(fontSize: 12, fontWeight: FontWeight.w700, color: _gold),
-              ),
-              style: OutlinedButton.styleFrom(
-                side: const BorderSide(color: _gold),
-                padding: const EdgeInsets.symmetric(vertical: 10),
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
               ),
             ),
           ),

@@ -1115,14 +1115,14 @@ class _StoneDetailScreenState extends ConsumerState<StoneDetailScreen>
                                 ),
                               ],
                             ),
-                            // Full estimator (wall size, wastage, pieces) for this same stone.
+                            // This stone on a wall at its true piece size, with the piece count.
                             Align(
                               alignment: Alignment.centerRight,
                               child: TextButton.icon(
-                                onPressed: () => context.push('/measure?stoneId=${Uri.encodeQueryComponent(stone.id)}'),
-                                icon: Icon(Icons.straighten_rounded, size: 16, color: palette.primary),
+                                onPressed: () => context.push('/measure/tile-visualizer?stoneId=${Uri.encodeQueryComponent(stone.id)}'),
+                                icon: Icon(Icons.auto_awesome_rounded, size: 16, color: palette.primary),
                                 label: Text(
-                                  'Measure my wall',
+                                  'See it on my wall',
                                   style: GoogleFonts.inter(fontSize: 13, fontWeight: FontWeight.w700, color: palette.primary),
                                 ),
                               ),
