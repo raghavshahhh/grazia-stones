@@ -509,6 +509,16 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         pageBuilder: (context, state) =>
             _slideUpPage(const SearchScreen(), state),
       ),
+      // A box on the Collections page (Designer Choice, Ledge Series, ...): its series. Must sit before
+      // /collections/:id, or "box" is read as a collection id and the page says "Collection Not Found".
+      GoRoute(
+        path: '/collections/box',
+        parentNavigatorKey: _rootNavigatorKey,
+        pageBuilder: (context, state) => _slideRightPage(
+          CollectionListScreen(path: state.uri.queryParametersAll['p'] ?? const []),
+          state,
+        ),
+      ),
       GoRoute(
         path: '/collections/:id',
         parentNavigatorKey: _rootNavigatorKey,

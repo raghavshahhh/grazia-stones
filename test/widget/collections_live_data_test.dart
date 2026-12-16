@@ -28,4 +28,22 @@ void main() {
       expect(find.text(t), findsWidgets, reason: t);
     }
   });
+
+  testWidgets('a box page lists its series with the live catalogue', (tester) async {
+    tester.view.physicalSize = const Size(1170, 9000);
+    tester.view.devicePixelRatio = 3;
+    addTearDown(tester.view.reset);
+    SharedPreferences.setMockInitialValues({});
+    final rows = (jsonDecode(File('test/fixtures/collections_live_2026-12-16.json').readAsStringSync()) as List).map((j) {
+      final m = Map<String, dynamic>.from(j); m['stone_count'] = (j['stones'] as List).first['count']; return Collection.fromJson(m);
+    }).toList();
+    await tester.pumpWidget(ProviderScope(overrides: [collectionsProvider.overrideWith((ref) async => rows)],
+        child: const MaterialApp(home: CollectionListScreen(path: ['Brick Series']))));
+    for (var i = 0; i < 15; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    expect(tester.takeException(), isNull);
+    expect(find.textContaining('Rustic Brick'), findsWidgets);
+    expect(find.textContaining('Lakhori Brick'), findsWidgets);
+  });
 }

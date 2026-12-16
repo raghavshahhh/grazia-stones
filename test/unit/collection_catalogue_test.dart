@@ -61,7 +61,6 @@ void main() {
       'Design Surface Collection',
       'Brick Series',
       'Ledge Series',
-      'Designer Signature Collection',
     ]);
   });
 

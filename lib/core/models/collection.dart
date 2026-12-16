@@ -216,7 +216,7 @@ class CatalogueGroups {
   static const ledge = 'Ledge Series';
   static const designerSignature = 'Designer Signature';
 
-  static const all = [graziaGold, exclusivePatina, premiumCnc, premium3d, designSurface, brick, ledge, designerSignature];
+  static const all = [graziaGold, exclusivePatina, premiumCnc, premium3d, designSurface, brick, ledge];
 
   /// Collections added from the admin panel that are not in the client's PDFs yet. Not a chip, only a box.
   static const more = 'More Collections';
@@ -259,8 +259,8 @@ class CatalogueNode {
 }
 
 /// The collections page, top level: the 7 boxes in the client's own list (Kanpur, Dec 2026), in that order.
-/// Each opens its series, each series its designs. Designer Signature is not on the list: it stays in search
-/// and the catalogue. A new box = one more entry here.
+/// Each opens its series, each series its designs. Designer Signature (flooring) was removed
+/// from the app on the client's request. A new box = one more entry here.
 const catalogueBooks = <CatalogueNode>[
   CatalogueNode('Designer Choice', groups: [CatalogueGroups.exclusivePatina]),
   CatalogueNode('Gold Collection', groups: [CatalogueGroups.graziaGold]),

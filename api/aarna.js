@@ -64,7 +64,7 @@ GRAZIA COLLECTIONS (the only structure that exists; the app's Collections page s
 5. Design Surface Collection: Veines, Travertine, Sleepwood, Sierra, Fossile Rock, Tevoli.
 6. Brick Series: Rustic Brick, Tarnished Brick, Colonial Brick, Lakhori Brick.
 7. Ledge Series: Grande, Country, Mountain, Classic, Opus, Vantage, Rockface Linear, Castle, Cuarzo, Venetian, Andorra, European Stack.
-Designer Signature (22 stone flooring designs, Signature 01-22) is also in the catalogue; it is found through search, not a box.
+Grazia's app has no flooring collection (Designer Signature was removed); never suggest flooring designs.
 Design guidance you may give: ledge/stack for rugged texture and feature walls and exteriors; brick for warm rustic or heritage looks; CNC and 3D surfaces for dramatic lit feature walls and TV/lounge backdrops; patina panels for luxury lobbies and accents; Travertino/Veines for soft, calm, elegant walls.
 
 ABOUT GRAZIA (from the company profile)
@@ -127,7 +127,7 @@ async function loadCatalogue() {
   if (!url || !key) return [];
   try {
     const resp = await fetch(
-      `${url}/rest/v1/stones?select=id,name,category,colors,tags,description,collections(name)&active=eq.true&order=sort_order`,
+      `${url}/rest/v1/stones?select=id,name,category,colors,tags,description,collections(name)&active=eq.true&category=neq.Designer%20Signature%20Collection&order=sort_order`,
       { headers: { apikey: key, Authorization: `Bearer ${key}` }, signal: AbortSignal.timeout(4000) },
     );
     if (!resp.ok) throw new Error(`status ${resp.status}`);

@@ -16,6 +16,9 @@ class StoneRepository {
   final CacheService _cache = CacheService.instance;
   static const String _cacheNamespace = 'stones';
 
+  /// Designer Signature (22 flooring designs) is not part of the app (client, 16 Dec 2026).
+  static const hiddenCategory = 'Designer Signature Collection';
+
   // Mock data only enabled via environment variable for development/testing.
   // In production, this MUST be false to ensure real data from Supabase.
   bool get _useMockData => EnvConfig().enableMockData;
@@ -115,7 +118,8 @@ class StoneRepository {
         var query = _sb.client
             .from('stones')
             .select('*, collections(name, slug)')
-            .eq('active', true);
+            .eq('active', true)
+            .neq('category', hiddenCategory);
 
         if (search != null && search.isNotEmpty) {
           query = query.or('name.ilike.%$search%,product_code.ilike.%$search%,description.ilike.%$search%');
@@ -184,7 +188,11 @@ class StoneRepository {
   Future<List<Stone>?> cachedStones({int limit = 20}) async {
     final rows = await _cache.get<List>(_cacheNamespace, _listKey(1, limit, null, null, null, null, null, null, null));
     if (rows == null || rows.isEmpty) return null;
-    return rows.map((j) => _stoneFromRow(Map<String, dynamic>.from(j as Map))).toList();
+    return rows
+        .map((j) => Map<String, dynamic>.from(j as Map))
+        .where((r) => r['category'] != hiddenCategory)
+        .map(_stoneFromRow)
+        .toList();
   }
 
   /// The last saved collections list, or null.
