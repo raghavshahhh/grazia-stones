@@ -164,6 +164,7 @@ flutter:
     - assets/images/brand_real/
     - assets/images/products/
     - assets/images/collections/
+    - assets/images/rooms/
     - assets/ar_textures/
     - assets/icons/
     - assets/lottie/

@@ -117,31 +117,37 @@ class _SamplePreset {
   });
 }
 
+// Plain walls made with Gemini (16 Dec 2026) so the stone is the only change in the render.
 const List<_SamplePreset> _sampleRooms = [
   _SamplePreset(
     title: 'Living Room',
-    subtitle: 'Feature entertainment wall',
-    assetPath: 'assets/images/home_hero_living_room.jpg',
+    subtitle: 'TV feature wall',
+    assetPath: 'assets/images/rooms/living.jpg',
   ),
   _SamplePreset(
     title: 'Master Bedroom',
-    subtitle: 'Headboard accent wall',
-    assetPath: 'assets/images/hero_luxury_bedroom.jpg',
+    subtitle: 'Headboard wall',
+    assetPath: 'assets/images/rooms/bedroom.jpg',
   ),
   _SamplePreset(
-    title: 'Grand Fireplace',
-    subtitle: 'Vertical hearth cladding',
-    assetPath: 'assets/images/hero_luxury_fireplace.jpg',
+    title: 'Entrance Foyer',
+    subtitle: 'Welcome wall',
+    assetPath: 'assets/images/rooms/foyer.jpg',
   ),
   _SamplePreset(
-    title: 'Dining Suite',
-    subtitle: 'Fluted architectural wall',
-    assetPath: 'assets/images/hero_luxury_dining_fluted.jpg',
+    title: 'Dining Room',
+    subtitle: 'Double-height wall',
+    assetPath: 'assets/images/rooms/dining.jpg',
   ),
   _SamplePreset(
-    title: 'Luxury Villa Salon',
-    subtitle: 'High-ceiling grand salon',
-    assetPath: 'assets/images/onboarding_hero_room.jpg',
+    title: 'Staircase',
+    subtitle: 'Tall stair wall',
+    assetPath: 'assets/images/rooms/staircase.jpg',
+  ),
+  _SamplePreset(
+    title: 'House Front',
+    subtitle: 'Exterior facade',
+    assetPath: 'assets/images/rooms/exterior.jpg',
   ),
 ];
 
