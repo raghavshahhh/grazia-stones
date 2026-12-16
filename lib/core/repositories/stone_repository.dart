@@ -109,7 +109,7 @@ class StoneRepository {
     String? sortBy,
     String? sortOrder,
   }) async {
-    final cacheKey = 'list_${page}_${limit}_${search ?? ''}_${collectionId ?? ''}_${finish ?? ''}_${minPrice ?? ''}_${maxPrice ?? ''}_${sortBy ?? ''}_${sortOrder ?? ''}';
+    final cacheKey = _listKey(page, limit, search, collectionId, finish, minPrice, maxPrice, sortBy, sortOrder);
     try {
       return await _executeWithRetry(() async {
         var query = _sb.client
@@ -173,6 +173,25 @@ class StoneRepository {
       if (maxPrice != null) stones = stones.where((s) => s.pricePerSqFt <= maxPrice).toList();
       return stones;
     }
+  }
+
+  static String _listKey(int page, int limit, String? search, String? collectionId, String? finish,
+          double? minPrice, double? maxPrice, String? sortBy, String? sortOrder) =>
+      'list_${page}_${limit}_${search ?? ''}_${collectionId ?? ''}_${finish ?? ''}_${minPrice ?? ''}_${maxPrice ?? ''}_${sortBy ?? ''}_${sortOrder ?? ''}';
+
+  /// The last saved first page of [limit] stones (disk, up to 7 days old), or null: lets a screen
+  /// paint at once while the network copy loads.
+  Future<List<Stone>?> cachedStones({int limit = 20}) async {
+    final rows = await _cache.get<List>(_cacheNamespace, _listKey(1, limit, null, null, null, null, null, null, null));
+    if (rows == null || rows.isEmpty) return null;
+    return rows.map((j) => _stoneFromRow(Map<String, dynamic>.from(j as Map))).toList();
+  }
+
+  /// The last saved collections list, or null.
+  Future<List<Collection>?> cachedCollections() async {
+    final rows = await _cache.get<List>(_cacheNamespace, 'collections_all');
+    if (rows == null || rows.isEmpty) return null;
+    return rows.map((j) => Collection.fromJson(Map<String, dynamic>.from(j as Map))).toList();
   }
 
   Future<List<Stone>> getAllStones() async {

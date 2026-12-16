@@ -25,6 +25,17 @@ class SmartStoneImage extends StatelessWidget {
     this.fallbackColor,
   });
 
+  int _decodeWidth(BuildContext context) {
+    final dpr = MediaQuery.devicePixelRatioOf(context);
+    bool sized(double? v) => v != null && v.isFinite && v > 0;
+    final screen = MediaQuery.sizeOf(context);
+    // Width-only decode keeps the aspect, so size it for the longer box side (BoxFit.cover crops).
+    final side = sized(width) || sized(height)
+        ? [if (sized(width)) width!, if (sized(height)) height!].reduce((a, b) => a > b ? a : b)
+        : screen.width;
+    return (side.clamp(1.0, screen.longestSide) * dpr).round();
+  }
+
   @override
   Widget build(BuildContext context) {
     final activePalette = palette ?? GLuxuryPalettes.gold;
@@ -41,8 +52,9 @@ class SmartStoneImage extends StatelessWidget {
         alignment: alignment,
         width: width,
         height: height,
-        memCacheWidth: width != null && width!.isFinite && width! > 0 ? (width! * 2).toInt() : null,
-        memCacheHeight: height != null && height!.isFinite && height! > 0 ? (height! * 2).toInt() : null,
+        // Decode no larger than the box (or the screen when the box is unsized): catalogue photos
+        // are often 3000px+, and decoding those whole is what made grids and pages slow to show.
+        memCacheWidth: _decodeWidth(context),
         fadeInDuration: const Duration(milliseconds: 280),
         fadeInCurve: Curves.easeOutCubic,
         placeholder: (context, url) => hasLocalAsset
