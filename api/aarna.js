@@ -188,6 +188,13 @@ function parseRender(raw, stones) {
   return { id: s.id, name: s.name, wall: { width, height, unit }, scene };
 }
 
+/** The client's rule: two short sentences. Keeps the first two sentences when the model runs long. */
+function shortReply(text, maxWords = 45) {
+  if (!text || text.split(/\s+/).length <= maxWords) return text;
+  const sentences = text.match(/[^.!?]+[.!?]+/g) || [text];
+  return sentences.slice(0, 2).join('').trim();
+}
+
 /** Splits the model reply into clean text + picked designs (only keys that exist). */
 function parseReply(raw, stones) {
   const m = raw.match(DESIGNS_TAG);
@@ -326,18 +333,23 @@ const handler = async (req, res) => {
     });
     let geminiRes;
     let usedModel = null;
+    // One budget for the whole answer: the app's spinner never runs past ~25 s.
+    const deadline = Date.now() + 24_000;
     let searchSent = false;
     for (const model of GEMINI_MODELS) {
       usedModel = model;
       // A model that rejects the search tool (400) is retried once without it.
-      for (const withSearch of [true, false]) {
+      // ponytail: web search only on the first model; it made some replies take minutes (client, 16 Dec 2026).
+      for (const withSearch of model === GEMINI_MODELS[0] ? [true, false] : [false]) {
         searchSent = withSearch;
+        const left = deadline - Date.now();
+        if (left < 3_000) break;
         try {
           geminiRes = await fetch(geminiUrl(model), {
             method: 'POST',
             headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
             body: makeBody(withSearch),
-            signal: AbortSignal.timeout(25_000),
+            signal: AbortSignal.timeout(Math.min(12_000, left)),
           });
         } catch (_) {
           geminiRes = undefined;
@@ -369,7 +381,7 @@ const handler = async (req, res) => {
       .trim();
     const { text: rawAnswer, designs: picked, render } = parseReply(raw, stones);
     const designs = withoutRepeats(picked, already, userMessage);
-    const answer = withoutRepeatBullets(rawAnswer, already, designs, userMessage);
+    const answer = shortReply(withoutRepeatBullets(rawAnswer, already, designs, userMessage));
     const sources = groundingSources(candidate);
     const text = sources.length && answer ? `${answer}\n\nSources: ${sources.map((s) => s.title).join(', ')}` : answer;
     // Timing + routing only, never message text or user data.
